@@ -18,6 +18,21 @@ This product includes software developed by:
     https://github.com/brave/adblock-rust
     Mozilla Public License 2.0.
 
+The browser ships copies of four ad-blocking filter lists, so that ad blocking
+works before the first download (see resources/filter-lists/README.md):
+
+  * EasyList and EasyPrivacy
+    https://easylist.to/
+    dual licensed GPL-3.0 / CC BY-SA 3.0.
+
+  * The uBlock Origin filter list
+    https://github.com/uBlockOrigin/uAssets
+    GNU General Public License v3.0.
+
+  * Brave Unbreak
+    https://github.com/brave/adblock-lists
+    Mozilla Public License 2.0.
+
 "Brave", "Brave Shields", "Brave Rewards", "Brave Ads", "Leo" and the Brave
 lion logo are trademarks of Brave Software, Inc. Velo uses the name "Brave
 Shields" only to describe the upstream ad-blocking engine it includes.

@@ -22,6 +22,17 @@ cp -a "${OUT_DIR}/"*.pak "${OUT_DIR}/"*.bin "${OUT_DIR}/"*.dat "${APPDIR}/usr/bi
 [ -d "${OUT_DIR}/locales" ] && cp -a "${OUT_DIR}/locales" "${APPDIR}/usr/bin/"
 cp -a "${OUT_DIR}/"lib*.so* "${APPDIR}/usr/bin/" 2>/dev/null || true
 
+# The browser loads its default filter lists from velo-filter-lists/ next to the
+# binary; that is what makes ad blocking work before the first download.
+if [ -d "${ROOT_DIR}/resources/filter-lists" ]; then
+  echo "[info] Bundling default filter lists..."
+  mkdir -p "${APPDIR}/usr/bin/velo-filter-lists"
+  cp -f "${ROOT_DIR}"/resources/filter-lists/*.txt "${APPDIR}/usr/bin/velo-filter-lists/"
+else
+  echo "[warn] resources/filter-lists is missing; a new profile will download"
+  echo "       the lists on first run instead of blocking immediately"
+fi
+
 if command -v strip >/dev/null 2>&1; then
   echo "[info] Stripping debug symbols from AppDir binaries..."
   strip --strip-unneeded "${APPDIR}/usr/bin/velo" || true

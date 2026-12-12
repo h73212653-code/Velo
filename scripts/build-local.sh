@@ -49,5 +49,12 @@ cd "${BRAVE_DIR}"
 echo "[info] Generating Ninja files and building Velo (jobs=${JOBS})..."
 pnpm run build Release --ninja "j:${JOBS}"
 
+# The browser looks for its default filter lists next to the binary, so keep a
+# copy in the out directory as well as in the AppImage.
+echo "[info] Installing bundled filter lists..."
+"${ROOT_DIR}/scripts/fetch-filter-lists.sh" || true
+mkdir -p "${OUT_DIR}/velo-filter-lists"
+cp -f "${ROOT_DIR}"/resources/filter-lists/*.txt "${OUT_DIR}/velo-filter-lists/"
+
 echo "[done] Build finished. Output binary: ${OUT_DIR}/velo"
 echo "       Optional low-RAM system policy: sudo install -Dm644 ${ROOT_DIR}/policies/velo-low-ram.json /etc/brave/policies/managed/velo-low-ram.json"

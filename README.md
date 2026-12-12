@@ -146,6 +146,24 @@ Velo starts with a clean, isolated profile. A few useful things:
 - **Widevine/DRM is not bundled**, so some streaming services (Netflix, Spotify web)
   may not play protected content out of the box.
 
+## Ad blocking
+
+Shields works out of the box, with no download and no account. Velo ships a copy
+of four filter lists next to the binary — EasyList, EasyPrivacy, uBlock Origin's
+filters and Brave Unbreak — and loads them into the adblock engine as the profile
+starts, so blocking is already active on the first page load.
+
+Those lists are seeded as ordinary filter-list subscriptions, so the browser keeps
+them current on its own: the first refresh runs a few seconds after startup and
+then follows the expiry each list asks for (usually daily). Everything lives in
+your profile, under `~/.config/Velo/Velo-Browser-Development/`. Custom rules and
+your own list URLs work as they do in Brave.
+
+Velo deliberately does not fetch lists from Brave's component server. That service
+answers 403 to builds without a Brave services key, and self-built binaries do not
+have one; bundled defaults plus public subscriptions are the replacement. If a
+refresh fails, blocking continues with the copy you already have.
+
 ## Low memory
 
 Velo already ships without Brave's background services. For a system-wide,
@@ -222,8 +240,9 @@ RAM + swap is below 24 GB. Add temporary swap on NVMe if your machine is small.
 
 - Velo uses Chromium's sandbox (`velo_sandbox`) and Brave's Shields engine.
 - Telemetry is off by default; the Brave stats updater is not compiled in.
-- Component updates (filter lists, certificate revocation data) still download, as in
-  upstream Chromium. That is how ad blocking stays current.
+- Ad blocking starts from filter lists bundled with the binary, then refreshes them
+  from the list authors' own URLs. Certificate revocation data and other Chromium
+  components still update as usual.
 - AppImages are checksummed. Release assets are built from the public sources here.
 - Velo does **not** auto-update. If you need guaranteed patch cadence, use upstream
   Brave/Chromium until Velo has automated builds.
@@ -238,8 +257,10 @@ No. It is an independent build overlay for `brave-core`. Brave, Brave Shields an
 Brave logo are trademarks of Brave Software; Velo is not endorsed by them.
 
 **Does it block YouTube ads?**
-It uses the same Shields engine as Brave, with the same limits. The default filter
-lists are enabled; aggressive modes can break sites.
+Same Shields engine as Brave, fed by EasyList, EasyPrivacy, uBlock filters and Brave
+Unbreak instead of Brave's private component lists. Video ads and most overlays go
+away; a promotional card can slip through where Brave's own list would have caught
+it. Aggressive blocking can break sites.
 
 **Why not just disable Brave's extras in Settings?**
 Disabling a setting hides the UI; the code and its services still ship. Velo removes

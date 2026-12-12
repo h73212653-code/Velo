@@ -42,6 +42,23 @@ Before sending a patch:
    your change could affect memory or process count.
 4. If you changed `userContent.css`, test with and without the file present.
 
+### Patches
+
+Every C++ change lives in `scripts/apply-velo.py` rather than in a branch of
+`brave-core`: a patch is an exact upstream snippet plus its Velo replacement, so a
+fresh checkout reproduces the build. After a `brave-core` bump, fix the snippet
+instead of editing the checkout by hand, and run
+`./scripts/apply-velo.py --dry-run` to confirm the patches still match.
+
+### Filter lists
+
+`resources/filter-lists/` holds the copies of EasyList, EasyPrivacy, uBlock filters
+and Brave Unbreak that a new profile starts from. Refresh them with
+`./scripts/fetch-filter-lists.sh` before packing a release and update the version
+table in `resources/filter-lists/README.md` in the same commit. The seeded
+subscription URLs and the bundled file names live in `VELO_ADBLOCK_PATCHES`
+(`scripts/apply-velo.py`) and must match `scripts/fetch-filter-lists.sh`.
+
 ## Pull requests
 
 - Keep the diff focused. Separate "fix" and "refactor" commits.

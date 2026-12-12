@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import shutil
 import sys
+import textwrap
 import time
 from pathlib import Path
 
@@ -30,7 +31,7 @@ def replace_once(
         return False
 
     content = file_path.read_text(encoding="utf-8")
-    if new in content and old not in content:
+    if new in content:
         print(f"[ok] Already applied in {file_path.name}")
         return False
 
@@ -48,6 +49,350 @@ def replace_once(
         file_path.write_text(updated, encoding="utf-8")
         print(f"[updated] {file_path}")
     return True
+
+
+def _s(text: str, indent: int = 0) -> str:
+    """Turn an indented snippet literal into the exact text to match.
+
+    Snippet literals in VELO_ADBLOCK_PATCHES are written indented for
+    readability. The shared indentation is removed and `indent` spaces are put
+    in its place, so a snippet that lives inside a function passes the base
+    indentation the file actually uses.
+    """
+    return textwrap.indent(textwrap.dedent(text).strip("\n"), " " * indent)
+
+
+# Patches that keep ad blocking working without Brave's component servers.
+#
+# Each entry is (path relative to brave/, upstream snippet, Velo snippet).
+# Velo builds carry no Brave services key, so go-updater.brave.com answers 403
+# and Brave's filter-list components never install. The snippets are matched
+# against unpatched Brave sources, so applying them is idempotent.
+# Patches that keep ad blocking working without Brave's component servers.
+#
+# Each entry is (path relative to brave/, upstream snippet, Velo snippet).
+# Velo builds carry no Brave services key, so go-updater.brave.com answers 403
+# and Brave's filter-list components never install. The snippets are matched
+# against unpatched Brave sources, so applying them is idempotent.
+VELO_ADBLOCK_PATCHES = (
+    (
+        "components/brave_shields/core/browser/ad_block_component_service_manager.cc",
+        _s(
+            """\
+            #include "brave/components/brave_shields/core/common/pref_names.h"
+            #include "components/component_updater/component_updater_service.h"
+            """
+        ),
+        _s(
+            """\
+            #include "brave/components/brave_shields/core/common/pref_names.h"
+            #include "brave/components/constants/brave_services_key.h"
+            #include "components/component_updater/component_updater_service.h"
+            """
+        ),
+    ),
+    (
+        "components/brave_shields/core/browser/ad_block_component_service_manager.cc",
+        _s(
+            """\
+            if (base::FeatureList::IsEnabled(features::kAdblockDATCache)) {
+              default_gate_ = std::make_unique<ComponentProvidersGate>(
+                  true, filters_provider_manager_);
+              additional_gate_ = std::make_unique<ComponentProvidersGate>(
+                  false, filters_provider_manager_);
+            }
+            """,
+            2,
+        ),
+        _s(
+            """\
+            // Brave's component server rejects builds without a Brave services
+            // key (Velo is one of them). In that case the catalog can never
+            // load, so these gates would keep the adblock engine empty forever.
+            // Skip them when no key is available.
+            const bool component_updates_available =
+                !std::string_view(BUILDFLAG(BRAVE_SERVICES_KEY)).empty();
+            if (base::FeatureList::IsEnabled(features::kAdblockDATCache) &&
+                component_updates_available) {
+              default_gate_ = std::make_unique<ComponentProvidersGate>(
+                  true, filters_provider_manager_);
+              additional_gate_ = std::make_unique<ComponentProvidersGate>(
+                  false, filters_provider_manager_);
+            }
+            """,
+            2,
+        ),
+    ),
+    (
+        "components/brave_shields/core/browser/ad_block_service.cc",
+        _s(
+            """\
+            #include "base/memory/scoped_refptr.h"
+            #include "base/sequence_checker.h"
+            """
+        ),
+        _s(
+            """\
+            #include "base/memory/scoped_refptr.h"
+            #include "base/path_service.h"
+            #include "base/sequence_checker.h"
+            """
+        ),
+    ),
+    (
+        "components/brave_shields/core/browser/ad_block_service.cc",
+        _s(
+            """\
+            #include "base/trace_event/trace_event.h"
+            #include "brave/components/brave_shields/core/browser/ad_block_component_filters_provider.h"
+            """
+        ),
+        _s(
+            """\
+            #include "base/trace_event/trace_event.h"
+            #include "base/values.h"
+            #include "brave/components/brave_shields/core/browser/ad_block_component_filters_provider.h"
+            """
+        ),
+    ),
+    (
+        "components/brave_shields/core/browser/ad_block_service.cc",
+        _s(
+            """\
+            namespace brave_shields {
+
+            AdBlockService::SourceProviderObserver::SourceProviderObserver(
+            """
+        ),
+        _s(
+            """\
+            namespace brave_shields {
+
+            namespace {
+
+            // Public filter lists bundled with Velo (see resources/filter-lists). They are
+            // seeded into the adblock engine on first run so ads are blocked before the
+            // first page finishes loading, without relying on Brave's component updater
+            // (which rejects builds that lack a Brave services key).
+            constexpr struct {
+              const char* url;
+              const char* title;
+              const char* homepage;
+              const char* bundled_file;
+            } kDefaultFilterLists[] = {
+                {"https://easylist.to/easylist/easylist.txt", "EasyList",
+                 "https://easylist.to/", "easylist.txt"},
+                {"https://easylist.to/easylist/easyprivacy.txt", "EasyPrivacy",
+                 "https://easylist.to/", "easyprivacy.txt"},
+                {"https://raw.githubusercontent.com/brave/adblock-lists/master/"
+                 "brave-unbreak.txt",
+                 "Brave Unbreak", "https://github.com/brave/adblock-lists",
+                 "brave-unbreak.txt"},
+                {"https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/"
+                 "filters.txt",
+                 "uBlock filters", "https://github.com/uBlockOrigin/uAssets",
+                 "ublock-filters.txt"},
+            };
+
+            }  // namespace
+
+            bool GetBundledFilterListPath(const std::string& url, base::FilePath* path) {
+              for (const auto& list : kDefaultFilterLists) {
+                if (url != list.url) {
+                  continue;
+                }
+                base::FilePath assets_dir;
+                if (!base::PathService::Get(base::DIR_ASSETS, &assets_dir)) {
+                  return false;
+                }
+                *path = assets_dir.AppendASCII("velo-filter-lists")
+                            .AppendASCII(list.bundled_file);
+                return true;
+              }
+              return false;
+            }
+
+            AdBlockService::SourceProviderObserver::SourceProviderObserver(
+            """
+        ),
+    ),
+    (
+        "components/brave_shields/core/browser/ad_block_service.cc",
+        _s(
+            """\
+            registry->RegisterDictionaryPref(prefs::kAdBlockRegionalFilters);
+            registry->RegisterDictionaryPref(prefs::kAdBlockListSubscriptions);
+            registry->RegisterBooleanPref(prefs::kAdBlockCheckedDefaultRegion, false);
+            """,
+            2,
+        ),
+        _s(
+            """\
+            registry->RegisterDictionaryPref(prefs::kAdBlockRegionalFilters);
+
+            // Velo builds do not carry Brave's services key, so the component updater
+            // cannot download Brave's filter-list catalog. Seed a few public lists as
+            // ordinary subscriptions so that ad blocking works out of the box; they are
+            // fetched once and refreshed like any other subscription.
+            base::DictValue default_subscriptions;
+            for (const auto& list : kDefaultFilterLists) {
+              base::DictValue entry;
+              entry.Set("enabled", true);
+              entry.Set("title", list.title);
+              entry.Set("homepage", list.homepage);
+              default_subscriptions.Set(list.url, std::move(entry));
+            }
+            registry->RegisterDictionaryPref(prefs::kAdBlockListSubscriptions,
+                                             std::move(default_subscriptions));
+            registry->RegisterBooleanPref(prefs::kAdBlockCheckedDefaultRegion, false);
+            """,
+            2,
+        ),
+    ),
+    (
+        "components/brave_shields/core/browser/ad_block_service.h",
+        _s(
+            """\
+            // Registers the local_state preferences used by Adblock
+            void RegisterPrefsForAdBlockService(PrefRegistrySimple* registry);
+            """
+        ),
+        _s(
+            """\
+            // Returns the on-disk location of the copy of a default filter list that
+            // ships with the browser, for `url`. Returns false when `url` is not one of
+            // the bundled lists or the location is unknown.
+            bool GetBundledFilterListPath(const std::string& url, base::FilePath* path);
+
+            // Registers the local_state preferences used by Adblock
+            void RegisterPrefsForAdBlockService(PrefRegistrySimple* registry);
+            """
+        ),
+    ),
+    (
+        "components/brave_shields/core/browser/ad_block_subscription_service_manager.cc",
+        _s(
+            """\
+            #include "base/json/values_util.h"
+            #include "base/task/thread_pool.h"
+            """
+        ),
+        _s(
+            """\
+            #include "base/json/values_util.h"
+            #include "base/logging.h"
+            #include "base/task/thread_pool.h"
+            """
+        ),
+    ),
+    (
+        "components/brave_shields/core/browser/ad_block_subscription_service_manager.cc",
+        _s(
+            """\
+            #include "brave/components/brave_shields/core/browser/ad_block_list_p3a.h"
+            #include "brave/components/brave_shields/core/browser/ad_block_subscription_filters_provider.h"
+            """
+        ),
+        _s(
+            """\
+            #include "brave/components/brave_shields/core/browser/ad_block_list_p3a.h"
+            #include "brave/components/brave_shields/core/browser/ad_block_service.h"
+            #include "brave/components/brave_shields/core/browser/ad_block_subscription_filters_provider.h"
+            """
+        ),
+    ),
+    (
+        "components/brave_shields/core/browser/ad_block_subscription_service_manager.cc",
+        _s(
+            """\
+            const base::FilePath::CharType kSubscriptionsDir[] =
+                FILE_PATH_LITERAL("FilterListSubscriptionCache");
+
+            }  // namespace
+            """
+        ),
+        _s(
+            """\
+            const base::FilePath::CharType kSubscriptionsDir[] =
+                FILE_PATH_LITERAL("FilterListSubscriptionCache");
+
+            // Velo ships a copy of its default filter lists next to the binary so that
+            // ad blocking is active for the very first page load, before any download has
+            // had a chance to run. Copy it into the profile cache when nothing is cached
+            // yet; later loads use the cached (and periodically refreshed) copy.
+            void SeedBundledFilterList(const GURL& sub_url,
+                                       const base::FilePath& list_path) {
+              if (base::PathExists(list_path)) {
+                return;
+              }
+
+              base::FilePath bundled_path;
+              if (!GetBundledFilterListPath(sub_url.spec(), &bundled_path) ||
+                  !base::PathExists(bundled_path)) {
+                return;
+              }
+
+              if (!base::CreateDirectory(list_path.DirName()) ||
+                  !base::CopyFile(bundled_path, list_path)) {
+                LOG(WARNING) << "Could not seed bundled filter list: " << sub_url;
+                base::DeleteFile(list_path);
+              }
+            }
+
+            }  // namespace
+            """
+        ),
+    ),
+    (
+        "components/brave_shields/core/browser/ad_block_subscription_service_manager.cc",
+        _s(
+            """\
+            if (info.enabled) {
+              auto subscription_filters_provider =
+                  std::make_unique<AdBlockSubscriptionFiltersProvider>(
+                      filters_provider_manager_,
+                      GetSubscriptionPath(sub_url).Append(
+                          kCustomSubscriptionListText),
+                      base::BindRepeating(
+                          &AdBlockSubscriptionServiceManager::OnListMetadata,
+                          weak_ptr_factory_.GetWeakPtr(), sub_url));
+            """,
+            6,
+        ),
+        _s(
+            """\
+            if (info.enabled) {
+              base::FilePath list_path =
+                  GetSubscriptionPath(sub_url).Append(kCustomSubscriptionListText);
+              SeedBundledFilterList(sub_url, list_path);
+
+              auto subscription_filters_provider =
+                  std::make_unique<AdBlockSubscriptionFiltersProvider>(
+                      filters_provider_manager_,
+                      list_path,
+                      base::BindRepeating(
+                          &AdBlockSubscriptionServiceManager::OnListMetadata,
+                          weak_ptr_factory_.GetWeakPtr(), sub_url));
+            """,
+            6,
+        ),
+    ),
+    (
+        "components/brave_shields/core/browser/ad_block_subscription_service_manager.cc",
+        _s(
+            """\
+            constexpr base::TimeDelta kListCheckInitialDelay = base::Minutes(1);
+            """
+        ),
+        _s(
+            """\
+            // Velo seeds default subscriptions, so fetch them shortly after startup
+            // instead of waiting a full minute before the first page loads.
+            constexpr base::TimeDelta kListCheckInitialDelay = base::Seconds(3);
+            """
+        ),
+    ),
+)
 
 
 def apply_velo(brave_dir: Path, *, dry_run: bool = False) -> None:
@@ -619,6 +964,24 @@ def apply_velo(brave_dir: Path, *, dry_run: bool = False) -> None:
         dry_run=dry_run,
         required=False,
     )
+
+    # 15. Keep ad blocking working without Brave's component servers
+    #
+    # Without a Brave services key go-updater.brave.com rejects the component
+    # requests, so Brave's filter-list catalog never loads. VELO_ADBLOCK_PATCHES
+    # removes the gate that waits for that catalog, seeds default filter-list
+    # subscriptions, and makes first run load the bundled copies of those lists
+    # from resources/filter-lists (installed next to the binary) so that ads are
+    # blocked on the first page load instead of after the first download.
+
+    for rel_path, old, new in VELO_ADBLOCK_PATCHES:
+        replace_once(
+            brave_dir / rel_path,
+            old,
+            new,
+            dry_run=dry_run,
+            required=False,
+        )
 
     print("Velo customization step completed.")
 

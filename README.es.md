@@ -148,6 +148,25 @@ Velo empieza con un perfil limpio y aislado. Algunas cosas útiles:
 - **Widevine/DRM no está incluido**, así que algunos servicios de streaming (Netflix,
   Spotify web) pueden no reproducir contenido protegido de serie.
 
+## Bloqueo de anuncios
+
+Shields funciona de serie, sin descargas ni cuentas. Velo incluye una copia de
+cuatro listas de filtros junto al binario —EasyList, EasyPrivacy, las listas de
+uBlock Origin y Brave Unbreak— y las carga en el motor de adblock al arrancar el
+perfil, así que el bloqueo ya está activo en la primera página que abras.
+
+Esas listas se sembran como suscripciones normales de listas de filtros, así que el
+navegador las mantiene al día solo: la primera actualización va unos segundos después
+de arrancar y luego respeta la cadencia que pide cada lista (suele ser diaria). Todo
+vive en tu perfil, en `~/.config/Velo/Velo-Browser-Development/`. Las reglas propias
+y las URLs de listas que añadas funcionan igual que en Brave.
+
+Velo a propósito no baja listas del servidor de componentes de Brave: ese servicio
+responde 403 a las compilaciones sin clave de servicios de Brave, y los binarios
+compilados por uno mismo no la tienen; las listas incluidas y las suscripciones
+públicas son su sustituto. Si una actualización falla, el bloqueo sigue funcionando
+con la copia que ya tienes.
+
 ## Bajo consumo de RAM
 
 Velo ya viene sin los servicios en segundo plano de Brave. Para una política de
@@ -226,8 +245,9 @@ RAM y swap. Añade swap temporal en NVMe si tu equipo es pequeño.
 - Velo usa el sandbox de Chromium (`velo_sandbox`) y el motor de Shields de Brave.
 - La telemetría está desactivada por defecto; el actualizador de estadísticas de Brave
   no se compila.
-- Las actualizaciones de componentes (listas de filtros, revocación de certificados)
-  siguen descargándose, como en Chromium. Así se mantiene al día el bloqueo.
+- El bloqueo de anuncios arranca con las listas de filtros incluidas en el binario y
+  luego las actualiza desde las URLs de los propios autores. Los datos de revocación
+  de certificados y otros componentes de Chromium siguen actualizándose como siempre.
 - Los AppImage llevan checksum. Los binarios se compilan desde las fuentes públicas de
   este repositorio.
 - Velo **no se actualiza automáticamente**. Si necesitas una cadencia de parches
@@ -243,8 +263,11 @@ No. Es un overlay de compilación independiente para `brave-core`. Brave, Brave 
 y el logo de Brave son marcas de Brave Software; Velo no está respaldado por ellos.
 
 **¿Bloquea los anuncios de YouTube?**
-Usa el mismo motor de Shields que Brave, con los mismos límites. Las listas por
-defecto están activas; los modos agresivos pueden romper webs.
+El mismo motor de Shields que Brave, alimentado por EasyList, EasyPrivacy, las listas
+de uBlock filters y Brave Unbreak en lugar de las componentes privadas de Brave. Los
+anuncios en vídeo y la mayoría de las superposiciones desaparecen; puede colarse alguna
+tarjeta promocional que la lista propia de Brave sí cortaría. El bloqueo agresivo puede
+romper webs.
 
 **¿Por qué no desactivar los extras de Brave en Ajustes?**
 Desactivar una opción oculta la interfaz, pero el código y sus servicios siguen ahí.
