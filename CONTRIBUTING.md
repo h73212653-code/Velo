@@ -36,11 +36,13 @@ See the [README](README.md#build-from-source). In short:
 Before sending a patch:
 
 1. Build a Release binary.
-2. Open a few real sites (news, video, a site with a login) and check that Shields
+2. Run `./scripts/smoke-test.sh` (no display needed): it loads a probe page headlessly
+   and fails if the adblock engine does not block three known third-party ad URLs.
+3. Open a few real sites (news, video, a site with a login) and check that Shields
    still blocks and that pages render.
-3. Run `./scripts/bench-ram.sh --runs 1 --tabs 2 -- Velo=src/out/Release/velo` if
+4. Run `./scripts/bench-ram.sh --runs 1 --tabs 2 -- Velo=src/out/Release/velo` if
    your change could affect memory or process count.
-4. If you changed `userContent.css`, test with and without the file present.
+5. If you changed `userContent.css`, test with and without the file present.
 
 ### Patches
 

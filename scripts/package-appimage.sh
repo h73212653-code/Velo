@@ -18,9 +18,20 @@ mkdir -p "${APPDIR}/usr/bin" "${APPDIR}/usr/share/icons/hicolor/256x256/apps"
 echo "[info] Copying Velo runtime files into ${APPDIR}..."
 cp -a "${OUT_DIR}/velo" "${APPDIR}/usr/bin/velo"
 [ -f "${OUT_DIR}/velo_sandbox" ] && cp -a "${OUT_DIR}/velo_sandbox" "${APPDIR}/usr/bin/velo_sandbox"
+# crashpad is looked up by its upstream name next to the binary
+cp -a "${OUT_DIR}/chrome_crashpad_handler" "${APPDIR}/usr/bin/chrome_crashpad_handler"
 cp -a "${OUT_DIR}/"*.pak "${OUT_DIR}/"*.bin "${OUT_DIR}/"*.dat "${APPDIR}/usr/bin/" 2>/dev/null || true
-[ -d "${OUT_DIR}/locales" ] && cp -a "${OUT_DIR}/locales" "${APPDIR}/usr/bin/"
 cp -a "${OUT_DIR}/"lib*.so* "${APPDIR}/usr/bin/" 2>/dev/null || true
+# the SwiftShader ICD sits next to libvk_swiftshader.so and is not a *.pak/*.dat
+[ -f "${OUT_DIR}/vk_swiftshader_icd.json" ] && cp -a "${OUT_DIR}/vk_swiftshader_icd.json" "${APPDIR}/usr/bin/"
+
+# Data directories the browser loads lazily from the binary's own directory.
+for runtime_dir in locales angledata hyphen-data IwaKeyDistribution MEIPreload resources; do
+  if [ -d "${OUT_DIR}/${runtime_dir}" ]; then
+    echo "[info] Copying ${runtime_dir}/..."
+    cp -a "${OUT_DIR}/${runtime_dir}" "${APPDIR}/usr/bin/"
+  fi
+done
 
 # The browser loads its default filter lists from velo-filter-lists/ next to the
 # binary; that is what makes ad blocking work before the first download.
@@ -37,6 +48,8 @@ if command -v strip >/dev/null 2>&1; then
   echo "[info] Stripping debug symbols from AppDir binaries..."
   strip --strip-unneeded "${APPDIR}/usr/bin/velo" || true
   [ -f "${APPDIR}/usr/bin/velo_sandbox" ] && strip --strip-unneeded "${APPDIR}/usr/bin/velo_sandbox" || true
+  [ -f "${APPDIR}/usr/bin/chrome_crashpad_handler" ] &&
+    strip --strip-unneeded "${APPDIR}/usr/bin/chrome_crashpad_handler" || true
 fi
 
 cp -a "${ROOT_DIR}/branding/icons/product_logo_256.png" "${APPDIR}/velo.png"

@@ -225,13 +225,20 @@ cd Velo
 ./scripts/init.sh          # clona brave-core + Chromium (largo, ~100 GB)
 ./scripts/build-local.sh   # aplica parches y compila Release
 ./scripts/package-appimage.sh
+./scripts/smoke-test.sh    # comprueba sin pantalla que Shields bloquea de verdad
 ```
 
 La compilación está fijada por [`config/brave-core.ref`](config/brave-core.ref) al
 commit exacto usado en la versión actual (Brave 1.103.27 / Chromium 160). Puedes
 cambiarlo con `BRAVE_CORE_REF=<tag-o-commit> ./scripts/init.sh`.
 
-Salida: `src/out/Release/velo` y después `dist/Velo-x86_64.AppImage` (unos 265 MB).
+`smoke-test.sh` no necesita pantalla: levanta un server local pequeño, carga una
+página de prueba en modo headless y comprueba que tres URLs publicitarias de
+terceros conocidas quedan bloqueadas mientras una URL de control sí carga. Sirve
+con cualquier build: `./scripts/smoke-test.sh dist/Velo-x86_64.AppImage` o
+`./scripts/smoke-test.sh src/out/Release/velo`.
+
+Salida: `src/out/Release/velo` y después `dist/Velo-x86_64.AppImage` (unos 267 MB).
 
 ### ¿Por qué pesa tanto?
 

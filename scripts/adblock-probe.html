@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>velo adblock probe</title>
+<h1>Velo ad blocking probe</h1>
+<p id="r">probing…</p>
+<script>
+// Shields does not apply to file:// pages, so this runs from a real http
+// origin. Third-party requests are what the adblock engine blocks; the report
+// goes back to this same (first-party) server, which is never blocked.
+//
+// A profile builds its filter sets a second or two after startup, so the probe
+// repeats a few times. A healthy browser reports every URL blocked; the smoke
+// test just waits for that and notes how many rounds it took.
+var ADS = [
+  'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js',
+  'https://securepubads.g.doubleclick.net/tag/js/gpt.js',
+  'https://adservice.google.com/adsid/google/ui'
+];
+// A third-party URL on an ad blocklist that no filter list blocks. Without it a
+// machine with no network would look like a perfect blocker: every failed fetch
+// is indistinguishable from a blocked one.
+var CONTROL = 'https://www.gstatic.com/generate_204';
+var MAX_ROUNDS = 8;
+var round = 0;
+
+function probe() {
+  var results = [];
+  function done() {
+    round++;
+    var blocked = results.filter(function (r) { return r.blocked; }).length;
+    var query = '/report?round=' + round + '&blocked=' + blocked + '&total=' +
+                results.length + '&control=' + (controlBlocked ? 'blocked' : 'loaded') +
+                '&urls=' + encodeURIComponent(results.map(function (r) {
+                  return r.url + (r.blocked ? '=blocked' : '=loaded');
+                }).join(','));
+    fetch(query, { cache: 'no-store' }).catch(function () {});
+    document.getElementById('r').textContent =
+      'round ' + round + ': ' + blocked + '/' + results.length + ' blocked';
+    if (blocked < results.length && round < MAX_ROUNDS) {
+      setTimeout(probe, 2000);
+    }
+  }
+  var controlBlocked = false;
+  fetch(CONTROL, { cache: 'no-store', mode: 'no-cors' })
+    .then(function () {})
+    .catch(function () { controlBlocked = true; })
+    .then(function () {
+      ADS.forEach(function (url) {
+        fetch(url, { cache: 'no-store', mode: 'no-cors' })
+          .then(function () { results.push({ url: url, blocked: false }); })
+          .catch(function () { results.push({ url: url, blocked: true }); })
+          .then(function () { if (results.length === ADS.length) done(); });
+      });
+    });
+}
+
+probe();
+</script>

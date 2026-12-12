@@ -222,13 +222,19 @@ cd Velo
 ./scripts/init.sh          # clones brave-core + Chromium (long, ~100 GB)
 ./scripts/build-local.sh   # applies patches, builds Release
 ./scripts/package-appimage.sh
+./scripts/smoke-test.sh    # headless check that Shields really blocks ads
 ```
 
 The build is pinned by [`config/brave-core.ref`](config/brave-core.ref) to the exact
 commit used for the current release (Brave 1.103.27 / Chromium 160). Override it with
 `BRAVE_CORE_REF=<tag-or-commit> ./scripts/init.sh` to test another base.
 
-Output: `src/out/Release/velo`, then `dist/Velo-x86_64.AppImage` (about 265 MB).
+`smoke-test.sh` needs no display: it starts a tiny local server, loads a probe page
+headlessly and checks that three well-known third-party ad URLs are blocked while a
+control URL still loads. Run it against any build — `./scripts/smoke-test.sh
+dist/Velo-x86_64.AppImage` or `./scripts/smoke-test.sh src/out/Release/velo`.
+
+Output: `src/out/Release/velo`, then `dist/Velo-x86_64.AppImage` (about 267 MB).
 
 ### Why so heavy?
 

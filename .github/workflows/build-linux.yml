@@ -63,6 +63,11 @@ jobs:
           chmod +x scripts/package-appimage.sh
           ./scripts/package-appimage.sh
 
+      - name: Smoke test the AppImage
+        run: |
+          chmod +x scripts/smoke-test.sh
+          ./scripts/smoke-test.sh dist/Velo-x86_64.AppImage
+
       - name: Upload Velo AppImage
         uses: actions/upload-artifact@v4
         with:
