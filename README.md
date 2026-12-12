@@ -234,6 +234,12 @@ headlessly and checks that three well-known third-party ad URLs are blocked whil
 control URL still loads. Run it against any build — `./scripts/smoke-test.sh
 dist/Velo-x86_64.AppImage` or `./scripts/smoke-test.sh src/out/Release/velo`.
 
+To check the profile you already use, point it at that profile (close Velo first):
+
+```bash
+VELO_SMOKE_PROFILE=~/.config/Velo/Velo-Browser-Development ./scripts/smoke-test.sh
+```
+
 Output: `src/out/Release/velo`, then `dist/Velo-x86_64.AppImage` (about 267 MB).
 
 ### Why so heavy?

@@ -3,6 +3,7 @@
 #
 # Usage: scripts/smoke-test.sh [path to Velo-x86_64.AppImage | path to velo binary]
 #        VELO_BIN=... scripts/smoke-test.sh
+#        VELO_SMOKE_PROFILE=/path/to/profile scripts/smoke-test.sh   (test a profile)
 #
 # A tiny local server serves a probe page that fetches well-known third-party ad
 # URLs and reports the outcome back to itself. First-party reporting is never
@@ -70,7 +71,13 @@ done
 PORT="$(cat "${WORK}/port")"
 echo "[info] probe server on http://127.0.0.1:${PORT}"
 
-PROFILE="${WORK}/profile"
+# Point VELO_SMOKE_PROFILE at an existing profile to check that one instead. Close
+# the browser that uses it first: two instances cannot share a single profile.
+PROFILE="${VELO_SMOKE_PROFILE:-${WORK}/profile}"
+if [ "${PROFILE}" != "${WORK}/profile" ]; then
+  mkdir -p "${PROFILE}"
+  echo "[info] profile: ${PROFILE} (reusing its existing state)"
+fi
 BROWSER_ARGS=(
   --headless=new
   --user-data-dir="${PROFILE}"
