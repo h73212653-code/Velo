@@ -249,6 +249,12 @@ nags are patched out too.
 **Does it support Chrome extensions?**
 Yes, through the Chrome Web Store, inherited from Chromium.
 
+**Is it lighter than Firefox?**
+Different engines, different trade-offs. Velo trims Brave's services; Firefox is also
+very efficient with a handful of tabs. Measure both with
+[`scripts/bench-ram.sh`](scripts/bench-ram.sh) on your machine instead of trusting a
+table you found online.
+
 **Does sync work?**
 There is no Velo account or cloud service. Export/import bookmarks or use your own
 sync setup; keeping the browser local is the point.

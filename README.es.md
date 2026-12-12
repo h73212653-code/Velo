@@ -254,6 +254,12 @@ arrancan. Los avisos de actualización también están parcheados.
 **¿Acepta extensiones de Chrome?**
 Sí, desde la Chrome Web Store, heredado de Chromium.
 
+**¿Consume menos que Firefox?**
+Son motores distintos con compromisos distintos. Velo recorta los servicios de Brave;
+Firefox también es muy eficiente con pocas pestañas. Mide ambos con
+[`scripts/bench-ram.sh`](scripts/bench-ram.sh) en tu máquina en vez de fiarte de una
+tabla que hayas visto por internet.
+
 **¿Funciona la sincronización?**
 No hay cuenta ni servicio en la nube de Velo. Exporta/importa marcadores o usa tu
 propio sistema; que el navegador sea local es parte de la idea.
