@@ -1,0 +1,59 @@
+name: Bug report
+description: Something is broken in Velo
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing Velo. Please fill in the details below — "it doesn't work"
+        is hard to fix. For security issues, use SECURITY.md instead of a public issue.
+  - type: input
+    id: version
+    attributes:
+      label: Velo version
+      description: Output of `velo --version` (or the AppImage name)
+      placeholder: "Velo 160.1.103.0"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Distro, kernel, session (Wayland/X11) and desktop
+      placeholder: "Arch Linux, 6.12, Wayland, KDE Plasma 6.3"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Logs, screenshots, extensions
+      description: |
+        Run the browser from a terminal to capture stderr, and mention whether
+        extensions or a custom ~/.config/Velo/userContent.css are in use.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I tried with a fresh profile (`mv ~/.config/Velo ~/.config/Velo.bak`)
+        - label: I tried without extensions and without userContent.css
+        - label: This is not a security vulnerability
+          required: true

@@ -54,6 +54,22 @@ ads, and gets out of the way.
 | **Isolated profile** | Lives in `~/.config/Velo/`, separate from Brave and Chrome. Nothing is shared or migrated silently. |
 | **Portable** | A single AppImage. No install, no root, no dependency hunting. |
 
+### Is Velo for you?
+
+**A good fit if…**
+
+- you want Chromium compatibility and real ad blocking without a crypto dashboard;
+- you are on a laptop with 4–8 GB of RAM and want fewer background services;
+- you like tweaking CSS, auditing processes, or running a predictable minimal browser;
+- you prefer a portable AppImage you can delete without leaving a system behind.
+
+**Look elsewhere if…**
+
+- you need Netflix/Spotify DRM out of the box;
+- you rely on cloud sync or a vendor-managed update channel;
+- you are on Windows, macOS or ARM;
+- you want an auto-updating browser with a support team behind it.
+
 ## How it works
 
 This repository is the **build overlay**, not a copy of Chromium. It contains the
@@ -215,6 +231,11 @@ Brave logo are trademarks of Brave Software; Velo is not endorsed by them.
 **Does it block YouTube ads?**
 It uses the same Shields engine as Brave, with the same limits. The default filter
 lists are enabled; aggressive modes can break sites.
+
+**Why not just disable Brave's extras in Settings?**
+Disabling a setting hides the UI; the code and its services still ship. Velo removes
+the wallet, ads, rewards and AI at compile time, so they never start. The upgrade
+nags are patched out too.
 
 **Does it support Chrome extensions?**
 Yes, through the Chrome Web Store, inherited from Chromium.

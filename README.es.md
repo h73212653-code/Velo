@@ -56,6 +56,22 @@ bloquea anuncios y se aparta del camino.
 | **Perfil aislado** | Vive en `~/.config/Velo/`, separado de Brave y Chrome. No comparte ni migra nada a tus espaldas. |
 | **Portable** | Un único AppImage. Sin instalar, sin root y sin cazar dependencias. |
 
+### ¿Es Velo para ti?
+
+**Encaja si…**
+
+- quieres compatibilidad con Chromium y bloqueo real sin un panel de criptomonedas;
+- tienes un portátil con 4–8 GB de RAM y prefieres menos servicios en segundo plano;
+- te gusta tocar CSS, revisar procesos o usar un navegador mínimo y predecible;
+- prefieres un AppImage portable que se borra sin dejar rastro en el sistema.
+
+**Busca otra cosa si…**
+
+- necesitas DRM de Netflix/Spotify desde el primer arranque;
+- dependes de sincronización en la nube o de un canal de actualizaciones del fabricante;
+- usas Windows, macOS o ARM;
+- quieres un navegador que se actualice solo y tenga un equipo de soporte detrás.
+
 ## Cómo funciona
 
 Este repositorio es el **overlay de compilación**, no una copia de Chromium. Contiene
@@ -219,6 +235,11 @@ y el logo de Brave son marcas de Brave Software; Velo no está respaldado por el
 **¿Bloquea los anuncios de YouTube?**
 Usa el mismo motor de Shields que Brave, con los mismos límites. Las listas por
 defecto están activas; los modos agresivos pueden romper webs.
+
+**¿Por qué no desactivar los extras de Brave en Ajustes?**
+Desactivar una opción oculta la interfaz, pero el código y sus servicios siguen ahí.
+Velo elimina wallet, anuncios, recompensas e IA en compilación, así que nunca
+arrancan. Los avisos de actualización también están parcheados.
 
 **¿Acepta extensiones de Chrome?**
 Sí, desde la Chrome Web Store, heredado de Chromium.

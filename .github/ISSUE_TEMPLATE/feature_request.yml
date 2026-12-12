@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest a small, in-scope improvement
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Velo is deliberately minimal: Chromium + Brave Shields, nothing else.
+        Requests that add crypto, AI, accounts, ads, telemetry or large UI changes
+        are out of scope. See CONTRIBUTING.md.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Including "use upstream Brave/Chromium" if that already solves it.
+    validations:
+      required: false
