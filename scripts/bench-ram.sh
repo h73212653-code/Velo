@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Reproducible memory benchmark for Velo / Brave / Chromium / Firefox.
 #
-# Each browser is started with a fresh profile, the same number of tabs and a
-# unique environment tag. After the settle time we sum the PSS (proportional set
-# size) of every process carrying that tag, which avoids double-counting shared
-# pages between the browser, GPU, network and renderer processes.
+# Each browser is started with a fresh profile and the same number of tabs.
+# After the settle time we sum the PSS (proportional set size) of the whole
+# browser process tree, which avoids double-counting shared pages between the
+# browser, GPU, network and renderer processes.
 #
 # Usage:
 #   ./scripts/bench-ram.sh [options] -- Velo=/path/to/velo Brave=/path/to/brave Firefox=/path/to/firefox
@@ -62,20 +62,46 @@ SUMMARY="$TMP_ROOT/summary.tsv"
 : > "$RESULTS"
 : > "$SUMMARY"
 
-now_ms() { date +%s%3N; }
 
-pss_kb_for_tag() {
-  local tag="$1" pid pss
+# Sum PSS for the browser process tree plus any process whose command line
+# mentions the throwaway profile. Chromium replaces the environment of its
+# child processes, so an env tag is not reliable; the process tree is.
+pss_kb_for_tree() {
+  local root="$1" profile="$2" pid child cmdline
+  local -A children=()
+  local -a queue=("$root")
+  local seen=" " total=0 count=0 kb
+
+  while read -r pid child; do
+    [ -n "$pid" ] && [ -n "$child" ] && children[$child]+=" $pid"
+  done < <(ps -eo pid=,ppid= 2>/dev/null)
+
+  while [ ${#queue[@]} -gt 0 ]; do
+    pid="${queue[0]}"
+    queue=("${queue[@]:1}")
+    case " $seen " in *" $pid "*) continue ;; esac
+    seen+="$pid "
+    for child in ${children[$pid]:-}; do
+      queue+=("$child")
+    done
+  done
+
   for pid in /proc/[0-9]*; do
     pid="${pid#/proc/}"
-    [ -r "/proc/$pid/environ" ] || continue
-    if tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | grep -qx "VELO_BENCH_TAG=$tag"; then
-      [ -r "/proc/$pid/smaps_rollup" ] || continue
-      pss="$(awk '/^Pss:/ {s+=$2} END {printf "%d", s+0}' "/proc/$pid/smaps_rollup" 2>/dev/null || echo 0)"
-      echo "$pss"
-    fi
-  done |
-    awk '{sum+=$1; n++} END {printf "%d %d", sum+0, n+0}'
+    cmdline="$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null)" || continue
+    case "$cmdline" in
+      *"$profile"*) case " $seen " in *" $pid "*) ;; *) seen+="$pid " ;; esac ;;
+    esac
+  done
+
+  for pid in $seen; do
+    [ -r "/proc/$pid/smaps_rollup" ] || continue
+    kb="$(awk '/^Pss:/ {s+=$2} END {printf "%d", s+0}' "/proc/$pid/smaps_rollup" 2>/dev/null)" || continue
+    total=$((total + kb))
+    count=$((count + 1))
+  done
+
+  printf '%s %s' "$total" "$count"
 }
 
 median() {
@@ -107,7 +133,6 @@ for entry in "${BROWSERS[@]}"; do
     profile="$TMP_ROOT/profile-$name-$run"
     log="$TMP_ROOT/$name-$run.log"
     rm -rf "$profile"; mkdir -p "$profile"
-    tag="velo-bench-$(printf '%s' "$name" | tr -c 'A-Za-z0-9' '-')-$run-$$-$RANDOM"
 
     args=()
     if is_firefox "$bin"; then
@@ -125,12 +150,12 @@ EOF
     args+=("${URL_LIST[@]}")
 
     echo "[bench] $name run $run/$RUNS (${#URL_LIST[@]} tabs, ${WAIT}s settle)" >&2
-    setsid env VELO_BENCH_TAG="$tag" "$bin" "${args[@]}" >"$log" 2>&1 &
+    setsid "$bin" "${args[@]}" >"$log" 2>&1 &
     launcher_pid=$!
 
     sleep "$WAIT"
 
-    read -r pss_kb proc_count <<<"$(pss_kb_for_tag "$tag")"
+    read -r pss_kb proc_count <<<"$(pss_kb_for_tree "$launcher_pid" "$profile")"
     pss_mb=$((pss_kb / 1024))
     pss_samples+=("$pss_mb")
     proc_samples+=("$proc_count")

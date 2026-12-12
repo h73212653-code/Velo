@@ -279,3 +279,7 @@ Built on the shoulders of [Brave](https://github.com/brave/brave-core) and
 project and is not affiliated with or endorsed by Brave Software.
 
 Licensed under the [Mozilla Public License 2.0](LICENSE).
+
+---
+
+If Velo saves you some RAM, a ⭐ helps other people find it.

@@ -32,9 +32,10 @@ is. PSS (proportional set size) divides shared pages between the processes that
 map them, which is the closest single number to "how much RAM this browser
 actually costs".
 
-The script sums the PSS of every process that carries a unique environment tag.
-That includes the browser process, zygote, GPU, network service, utility
-processes and renderers, and avoids matching unrelated browsers you have open.
+The script sums the PSS of the browser process and all of its descendants, plus
+any process whose command line still points at the throwaway profile. That
+includes the browser process, zygote, GPU, network service, utility processes and
+renderers, and avoids matching unrelated browsers you have open.
 
 ## What the script does
 

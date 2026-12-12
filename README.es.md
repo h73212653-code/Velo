@@ -285,3 +285,7 @@ Construido sobre [Brave](https://github.com/brave/brave-core) y
 independiente y no está afiliado ni respaldado por Brave Software.
 
 Licencia [Mozilla Public License 2.0](LICENSE).
+
+---
+
+Si Velo te ahorra algo de RAM, una ⭐ ayuda a que más gente lo encuentre.
