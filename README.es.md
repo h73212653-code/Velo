@@ -238,6 +238,13 @@ terceros conocidas quedan bloqueadas mientras una URL de control sí carga. Sirv
 con cualquier build: `./scripts/smoke-test.sh dist/Velo-x86_64.AppImage` o
 `./scripts/smoke-test.sh src/out/Release/velo`.
 
+Para comprobar el perfil que ya usas (cierra Velo antes, dos instancias no pueden
+compartir un perfil):
+
+```bash
+VELO_SMOKE_PROFILE=~/.config/Velo/Velo-Browser-Development ./scripts/smoke-test.sh
+```
+
 Salida: `src/out/Release/velo` y después `dist/Velo-x86_64.AppImage` (unos 267 MB).
 
 ### ¿Por qué pesa tanto?
