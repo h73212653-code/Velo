@@ -1,5 +1,10 @@
 name: Build Velo (Linux x64)
 
+# A full Chromium + brave-core build needs 80+ GB of disk and several hours.
+# Stock GitHub-hosted runners do not have enough space for a reliable build.
+# Use a self-hosted runner (set the VELO_RUNNER repository variable) or a
+# larger runner if you want this workflow to produce real artifacts.
+
 on:
   workflow_dispatch:
     inputs:
@@ -13,7 +18,7 @@ on:
 
 jobs:
   build-linux:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.VELO_RUNNER || 'ubuntu-24.04' }}
     steps:
       - name: Maximize runner disk space
         run: |

@@ -100,6 +100,13 @@ chmod +x Velo-x86_64.AppImage
 ./Velo-x86_64.AppImage
 ```
 
+If the AppImage complains about FUSE 2 (common on newer Ubuntu), install
+`libfuse2`/`libfuse2t64`, or run it without FUSE:
+
+```bash
+./Velo-x86_64.AppImage --appimage-extract-and-run
+```
+
 ### Add it to your app menu
 
 ```bash
@@ -108,9 +115,9 @@ bash install.sh ./Velo-x86_64.AppImage
 ```
 
 The script verifies the checksum (when the `.sha256` file is next to the AppImage),
-copies it to `~/.local/bin`, installs the icon and creates `velo.desktop` with the
-correct paths. You can also use **Gearlever** or **AppImageLauncher** if you prefer
-a GUI.
+copies it to `~/.local/share/velo`, adds a `velo` command in `~/.local/bin`, installs
+the icon and creates `velo.desktop` with the correct paths. You can also use
+**Gearlever** or **AppImageLauncher** if you prefer a GUI.
 
 ### Update
 
@@ -121,9 +128,11 @@ Velo does not self-update. Download the new AppImage from
 ### Uninstall
 
 ```bash
-rm -f ~/.local/bin/Velo.AppImage \
+rm -f ~/.local/share/velo/Velo.AppImage \
+      ~/.local/bin/velo \
       ~/.local/share/applications/velo.desktop \
       ~/.local/share/icons/hicolor/256x256/apps/velo.png
+rmdir ~/.local/share/velo 2>/dev/null || true
 rm -rf ~/.config/Velo   # optional: removes profile, bookmarks and settings
 ```
 
