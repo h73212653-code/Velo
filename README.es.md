@@ -22,9 +22,9 @@
   </p>
 </div>
 
-![Velo en Linux](docs/screenshots/velo-github.png)
+![Velo 1.0 mostrando la página de la release](docs/screenshots/velo-release.png)
 
-<p align="center"><sub>Velo 1.0 en Arch Linux (Wayland). Una pestaña, sin extensiones y sin servicios en segundo plano.</sub></p>
+<p align="center"><sub>Velo 1.0 en Arch Linux (Wayland). Chromium 160, Brave Shields, una pestaña y sin extensiones.</sub></p>
 
 ---
 
@@ -47,7 +47,7 @@ bloquea anuncios y se aparta del camino.
 
 ## Qué incluye
 
-| | |
+| Función | Qué hace |
 | :--- | :--- |
 | **Brave Shields** | El motor real: anuncios, rastreadores, fingerprinting y mejora a HTTPS mediante `adblock-rust`. El mismo que usa Brave. |
 | **Sin bloat** | Wallet, BAT/Rewards, Brave Ads, Leo AI, News, Talk, VPN, Tor, Playlist, Speedreader, Wayback Machine, Containers y el actualizador de estadísticas se eliminan al compilar. |

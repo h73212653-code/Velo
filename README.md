@@ -22,9 +22,9 @@
   </p>
 </div>
 
-![Velo running on Linux](docs/screenshots/velo-github.png)
+![Velo 1.0 showing the release page](docs/screenshots/velo-release.png)
 
-<p align="center"><sub>Velo 1.0 on Arch Linux (Wayland). One tab, no extensions, no background services.</sub></p>
+<p align="center"><sub>Velo 1.0 on Arch Linux (Wayland). Chromium 160, Brave Shields, one tab, no extensions.</sub></p>
 
 ---
 
@@ -45,7 +45,7 @@ ads, and gets out of the way.
 
 ## What you get
 
-| | |
+| Feature | What it means |
 | :--- | :--- |
 | **Brave Shields** | The real thing: ads, trackers, fingerprinting and HTTPS upgrades via `adblock-rust`. Same engine as Brave. |
 | **No bloat** | Wallet, BAT/Rewards, Brave Ads, Leo AI, News, Talk, VPN, Tor, Playlist, Speedreader, Wayback Machine, Containers and the stats updater are removed at compile time. |
