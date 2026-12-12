@@ -69,4 +69,6 @@ fi
 
 echo "[info] Building ${APPIMAGE_OUT}..."
 ARCH=x86_64 "${APPIMAGETOOL}" --appimage-extract-and-run "${APPDIR}" "${APPIMAGE_OUT}"
+(cd "${DIST_DIR}" && sha256sum "$(basename "${APPIMAGE_OUT}")" > "$(basename "${APPIMAGE_OUT}").sha256")
 echo "[done] AppImage ready: ${APPIMAGE_OUT}"
+echo "[done] SHA-256 ready: ${APPIMAGE_OUT}.sha256"
