@@ -1,0 +1,36 @@
+# Velo GN build arguments
+# Keeps Chromium + Brave Shields (adblock-rust) and strips crypto, AI, and bloat.
+
+# Keep false so Brave Origin's purchase/license prompt is NOT compiled in;
+# individual features are explicitly disabled below.
+is_brave_origin_branded = false
+
+# --- Strip Crypto / Web3 / Ads / Rewards ---
+enable_brave_wallet = false
+enable_brave_rewards = false
+enable_brave_ads = false
+
+# --- Strip AI / Extra Services / Bloat ---
+enable_ai_chat = false
+enable_brave_news = false
+enable_brave_talk = false
+enable_brave_vpn_v1 = false
+enable_brave_vpn_v2 = false
+enable_tor = false
+enable_playlist = false
+enable_speedreader = false
+enable_brave_wayback_machine = false
+enable_containers = false
+enable_brave_stats_updater = false
+
+# --- Velo Branding ---
+brave_product_name = "velo"
+
+# --- Lean Release / Low-Memory Build ---
+is_debug = false
+is_component_build = false
+symbol_level = 0
+blink_symbol_level = 0
+v8_symbol_level = 0
+enable_reporting = false
+chrome_pgo_phase = 0

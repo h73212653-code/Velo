@@ -1,0 +1,71 @@
+name: Build Velo (Linux x64)
+
+on:
+  workflow_dispatch:
+    inputs:
+      brave_ref:
+        description: "brave-core git ref (tag or branch)"
+        required: false
+        default: "master"
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Maximize runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
+          df -h
+
+      - name: Checkout Velo overlay
+        uses: actions/checkout@v4
+
+      - name: Setup Node & pnpm
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pnpm
+        run: npm install -g pnpm
+
+      - name: Clone brave-core and init Chromium
+        env:
+          BRAVE_CORE_REF: ${{ github.event.inputs.brave_ref || 'master' }}
+        run: ./scripts/init.sh
+
+      - name: Apply Velo overlay
+        run: python3 ./scripts/apply-velo.py
+
+      - name: Configure GN args
+        run: |
+          mkdir -p src/out/Release
+          {
+            echo 'import("//out/Release/args_generated.gni")'
+            echo ''
+            cat config/velo.gn
+            echo 'concurrent_links = 2'
+          } > src/out/Release/args.gn
+
+      - name: Build Velo Release
+        working-directory: src/brave
+        run: pnpm run build Release
+
+      - name: Package Velo AppImage
+        run: |
+          chmod +x scripts/package-appimage.sh
+          ./scripts/package-appimage.sh
+
+      - name: Upload Velo AppImage
+        uses: actions/upload-artifact@v4
+        with:
+          name: Velo-x86_64.AppImage
+          path: dist/Velo-x86_64.AppImage
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/Velo-x86_64.AppImage

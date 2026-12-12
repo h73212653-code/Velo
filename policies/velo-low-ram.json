@@ -1,0 +1,15 @@
+{
+  "HighEfficiencyModeEnabled": true,
+  "BackgroundModeEnabled": false,
+  "NetworkPredictionOptions": 2,
+  "BraveWalletDisabled": true,
+  "BraveRewardsDisabled": true,
+  "BraveAdsDisabled": true,
+  "BraveAIChatEnabled": false,
+  "BraveNewsDisabled": true,
+  "BraveTalkDisabled": true,
+  "BraveVPNDisabled": true,
+  "TorDisabled": true,
+  "BraveStatsPingEnabled": false,
+  "BraveP3AEnabled": false
+}

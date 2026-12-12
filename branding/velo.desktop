@@ -1,0 +1,23 @@
+[Desktop Entry]
+Version=1.0
+Name=Velo
+GenericName=Web Browser
+Comment=Navegador web ultraligero con Brave Shields y bajo consumo de memoria
+Exec=/home/synestrio/Velo/src/out/Release/velo %U
+Terminal=false
+X-MultipleArgs=false
+Type=Application
+Icon=/home/synestrio/Velo/branding/icons/product_logo_128.png
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml_xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
+StartupWMClass=velo
+Actions=new-window;new-private-window;
+
+[Desktop Action new-window]
+Name=Nueva ventana
+Exec=/home/synestrio/Velo/src/out/Release/velo --new-window
+
+[Desktop Action new-private-window]
+Name=Nueva ventana privada
+Exec=/home/synestrio/Velo/src/out/Release/velo --incognito

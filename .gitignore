@@ -1,0 +1,20 @@
+src/
+out/
+depot_tools/
+.cipd/
+.gclient
+.gclient_entries
+*.deb
+*.rpm
+*.tar.gz
+*.tar.xz
+*.log
+__pycache__/
+
+# gclient / build artifacts
+.brave_latest_successful_sync.json
+.gclient_previous_custom_vars
+.gclient_previous_sync_commits
+.gcs_entries
+dist/
+scripts/__pycache__/
