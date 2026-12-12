@@ -1,0 +1,72 @@
+/*
+ * Velo userContent.css — examples
+ *
+ * Copy this file to ~/.config/Velo/userContent.css and edit it.
+ * It is re-read on every page load; no restart needed.
+ * Keep it small: every rule is applied to every page you visit.
+ */
+
+/* Accent colour for text selection and form controls. */
+::selection {
+  background: #06b6d4;
+  color: #001018;
+}
+
+/* Thin scrollbars everywhere. */
+* {
+  scrollbar-width: thin;
+}
+
+/* Disable smooth scrolling (nice on low-end machines and trackpads). */
+html {
+  scroll-behavior: auto !important;
+}
+
+/* Slightly larger default body text. */
+/*
+body {
+  font-size: 17px;
+}
+*/
+
+/* Dim images until you hover them (reading mode for image-heavy sites). */
+/*
+img {
+  opacity: 0.85;
+  transition: opacity 120ms ease;
+}
+img:hover {
+  opacity: 1;
+}
+*/
+
+/* Rounded corners and softer shadows on cards, useful on some news sites. */
+/*
+article,
+main section {
+  border-radius: 10px;
+}
+*/
+
+/* Hide the "trending" / recommendation sidebars on a few common layouts. */
+/*
+[aria-label="Trending"],
+[data-testid="sidebar"],
+aside[role="complementary"] {
+  display: none !important;
+}
+*/
+
+/* Darken sites that only ship a light theme (aggressive; expect breakage). */
+/*
+html {
+  filter: invert(1) hue-rotate(180deg);
+  background: #0b0f14;
+}
+img,
+video,
+picture,
+svg {
+  filter: invert(1) hue-rotate(180deg);
+}
+*/

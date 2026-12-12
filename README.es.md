@@ -1,0 +1,256 @@
+<div align="center">
+  <img src="branding/icons/product_logo_128.png" alt="Velo" width="112" />
+  <h1>Velo</h1>
+  <p><strong>Chromium + Brave Shields. Nada más.</strong></p>
+  <p>Un navegador rápido, silencioso y de bajo consumo para Linux.<br/>
+  Sin criptomonedas · Sin IA · Sin anuncios · Sin telemetría · Sin upsells</p>
+
+  <p>
+    <a href="https://github.com/h73212653-code/Velo/releases">
+      <img src="https://img.shields.io/github/v/release/h73212653-code/Velo?style=flat-square&color=06B6D4&label=release" alt="Última versión" />
+    </a>
+    <img src="https://img.shields.io/badge/platform-Linux%20x86__64-0F172A?style=flat-square" alt="Linux x86_64" />
+    <img src="https://img.shields.io/badge/Chromium-160-3B82F6?style=flat-square" alt="Chromium 160" />
+    <img src="https://img.shields.io/badge/license-MPL--2.0-06B6D4?style=flat-square" alt="MPL-2.0" />
+  </p>
+
+  <p>
+    <a href="#instalación">Instalar</a> ·
+    <a href="#css-personalizado">CSS propio</a> ·
+    <a href="#compilar-desde-el-código-fuente">Compilar</a> ·
+    <a href="README.md">English</a>
+  </p>
+</div>
+
+![Velo en Linux](docs/screenshots/velo-github.png)
+
+<p align="center"><sub>Velo 1.0 en Arch Linux (Wayland). Una pestaña, sin extensiones y sin servicios en segundo plano.</sub></p>
+
+---
+
+## ¿Por qué otro navegador?
+
+Brave es un gran navegador envuelto en muchas cosas que la mayoría nunca pidió: un
+monedero, un programa de recompensas, sus propios anuncios, un asistente de IA, una
+VPN, un lector de noticias y un token. Todo eso viaja en el binario, ejecuta código y
+consume memoria.
+
+**Velo conserva las dos piezas que de verdad importan** — el motor Chromium y **Brave
+Shields** (`adblock-rust`) — y elimina el resto en compilación. No es un motor nuevo
+ni un fork con su propio modelo de seguridad: cada versión se compila desde un commit
+concreto de `brave-core`, así que los parches de seguridad de Chromium llegan con la
+base.
+
+El resultado es un navegador con menos procesos, menos trabajo en segundo plano, sin
+avisos de cripto, sin popups de newsletter y sin «actualiza ahora». Se abre, navega,
+bloquea anuncios y se aparta del camino.
+
+## Qué incluye
+
+| | |
+| :--- | :--- |
+| **Brave Shields** | El motor real: anuncios, rastreadores, fingerprinting y mejora a HTTPS mediante `adblock-rust`. El mismo que usa Brave. |
+| **Sin bloat** | Wallet, BAT/Rewards, Brave Ads, Leo AI, News, Talk, VPN, Tor, Playlist, Speedreader, Wayback Machine, Containers y el actualizador de estadísticas se eliminan al compilar. |
+| **Bajo consumo** | Sin modo en segundo plano, sin predicción de red y con *Memory Saver* disponible como política de sistema. Menos servicios que un Brave de serie. |
+| **Tu CSS** | Deja un `userContent.css` en el perfil y reestiliza cualquier web: sin extensión, sin reiniciar y sin procesos extra. |
+| **Perfil aislado** | Vive en `~/.config/Velo/`, separado de Brave y Chrome. No comparte ni migra nada a tus espaldas. |
+| **Portable** | Un único AppImage. Sin instalar, sin root y sin cazar dependencias. |
+
+## Cómo funciona
+
+Este repositorio es el **overlay de compilación**, no una copia de Chromium. Contiene
+los flags GN, el branding, los parches y el empaquetado. El navegador se compila desde
+las fuentes originales:
+
+1. `scripts/init.sh` descarga `brave-core` en un commit concreto y Chromium.
+2. `scripts/apply-velo.py` aplica el branding de Velo y los parches de de-bloat.
+3. `config/velo.gn` desactiva las funciones que no deben existir.
+4. `scripts/package-appimage.sh` genera el AppImage.
+
+Por eso GitHub muestra Python y Shell: el código C++ y Rust está en upstream.
+
+## Instalación
+
+### AppImage (recomendado)
+
+Requiere Linux x86_64, GTK3 y NSS (presentes en cualquier escritorio habitual).
+
+```bash
+# Descargar
+curl -LO https://github.com/h73212653-code/Velo/releases/latest/download/Velo-x86_64.AppImage
+curl -LO https://github.com/h73212653-code/Velo/releases/latest/download/Velo-x86_64.AppImage.sha256
+
+# Verificar y ejecutar
+sha256sum -c Velo-x86_64.AppImage.sha256
+chmod +x Velo-x86_64.AppImage
+./Velo-x86_64.AppImage
+```
+
+### Añadirlo al menú de aplicaciones
+
+```bash
+curl -LO https://raw.githubusercontent.com/h73212653-code/Velo/main/scripts/install.sh
+bash install.sh ./Velo-x86_64.AppImage
+```
+
+El script verifica el checksum (si el `.sha256` está junto al AppImage), lo copia a
+`~/.local/bin`, instala el icono y crea `velo.desktop` con las rutas correctas.
+También puedes usar **Gearlever** o **AppImageLauncher** si prefieres una interfaz.
+
+### Actualizar
+
+Velo no se actualiza solo. Descarga el nuevo AppImage desde
+[Releases](https://github.com/h73212653-code/Velo/releases) y sustituye el anterior
+(o vuelve a ejecutar `install.sh`). Tu perfil y tus ajustes se conservan.
+
+### Desinstalar
+
+```bash
+rm -f ~/.local/bin/Velo.AppImage \
+      ~/.local/share/applications/velo.desktop \
+      ~/.local/share/icons/hicolor/256x256/apps/velo.png
+rm -rf ~/.config/Velo   # opcional: borra perfil, marcadores y ajustes
+```
+
+## Primer arranque
+
+Velo empieza con un perfil limpio y aislado. Algunas cosas útiles:
+
+- **Predeterminarlo** si quieres que los enlaces de otras apps se abran en Velo
+  (aviso del primer arranque o *Ajustes → Navegador predeterminado*).
+- **Extensiones** desde la Chrome Web Store, igual que en Brave/Chromium.
+- **Widevine/DRM no está incluido**, así que algunos servicios de streaming (Netflix,
+  Spotify web) pueden no reproducir contenido protegido de serie.
+
+## Bajo consumo de RAM
+
+Velo ya viene sin los servicios en segundo plano de Brave. Para una política de
+sistema, instala el JSON incluido:
+
+```bash
+sudo install -Dm644 policies/velo-low-ram.json /etc/brave/policies/managed/velo-low-ram.json
+```
+
+Activa *Memory Saver*, desactiva el modo en segundo plano y la predicción de red, y
+apaga los servicios propios de Brave que ya no existen en Velo.
+
+> El consumo real depende de pestañas, extensiones y webs. Si quieres cifras de tu
+> máquina, usa [`scripts/bench-ram.sh`](scripts/bench-ram.sh) (ver
+> [docs/benchmarks.md](docs/benchmarks.md)) en lugar de fiarte de una captura.
+
+## CSS personalizado
+
+Crea el archivo:
+
+```bash
+mkdir -p ~/.config/Velo
+$EDITOR ~/.config/Velo/userContent.css
+```
+
+Ejemplo: selección más discreta, scrollbars finas y sin desplazamiento suave:
+
+```css
+::selection {
+  background: #06b6d4;
+  color: #001018;
+}
+
+* {
+  scrollbar-width: thin;
+}
+
+html {
+  scroll-behavior: auto !important;
+}
+```
+
+Cada carga de página vuelve a leer el archivo, así que puedes iterar sin reiniciar.
+Si una web usa una Content-Security-Policy estricta, puede ignorar los estilos
+inyectados. Tienes más recetas en [`examples/userContent.css`](examples/userContent.css).
+
+## Compilar desde el código fuente
+
+**Requisitos:** Linux x86_64, `git`, `node` (20+), `pnpm`, `python3`,
+`libcurl-gnutls` en Arch, **80+ GB** libres y **24+ GB** entre RAM y swap para el
+enlazado.
+
+```bash
+git clone https://github.com/h73212653-code/Velo.git
+cd Velo
+./scripts/init.sh          # clona brave-core + Chromium (largo, ~100 GB)
+./scripts/build-local.sh   # aplica parches y compila Release
+./scripts/package-appimage.sh
+```
+
+La compilación está fijada por [`config/brave-core.ref`](config/brave-core.ref) al
+commit exacto usado en la versión actual (Brave 1.103.27 / Chromium 160). Puedes
+cambiarlo con `BRAVE_CORE_REF=<tag-o-commit> ./scripts/init.sh`.
+
+Salida: `src/out/Release/velo` y después `dist/Velo-x86_64.AppImage` (unos 265 MB).
+
+### ¿Por qué pesa tanto?
+
+Chromium es enorme. El primer checkout y la primera compilación necesitan tiempo,
+disco y RAM; las compilaciones incrementales son mucho más rápidas. `build-local.sh`
+limita los trabajos de Ninja para evitar OOM y avisa si tienes menos de 24 GB entre
+RAM y swap. Añade swap temporal en NVMe si tu equipo es pequeño.
+
+## Seguridad
+
+- Velo usa el sandbox de Chromium (`velo_sandbox`) y el motor de Shields de Brave.
+- La telemetría está desactivada por defecto; el actualizador de estadísticas de Brave
+  no se compila.
+- Las actualizaciones de componentes (listas de filtros, revocación de certificados)
+  siguen descargándose, como en Chromium. Así se mantiene al día el bloqueo.
+- Los AppImage llevan checksum. Los binarios se compilan desde las fuentes públicas de
+  este repositorio.
+- Velo **no se actualiza automáticamente**. Si necesitas una cadencia de parches
+  garantizada, usa Brave/Chromium oficial hasta que Velo tenga builds automatizados.
+
+¿Has encontrado una vulnerabilidad? Sigue [SECURITY.md](SECURITY.md) en lugar de abrir
+un issue público.
+
+## Preguntas frecuentes
+
+**¿Velo está afiliado a Brave?**
+No. Es un overlay de compilación independiente para `brave-core`. Brave, Brave Shields
+y el logo de Brave son marcas de Brave Software; Velo no está respaldado por ellos.
+
+**¿Bloquea los anuncios de YouTube?**
+Usa el mismo motor de Shields que Brave, con los mismos límites. Las listas por
+defecto están activas; los modos agresivos pueden romper webs.
+
+**¿Acepta extensiones de Chrome?**
+Sí, desde la Chrome Web Store, heredado de Chromium.
+
+**¿Funciona la sincronización?**
+No hay cuenta ni servicio en la nube de Velo. Exporta/importa marcadores o usa tu
+propio sistema; que el navegador sea local es parte de la idea.
+
+**¿Windows, macOS, ARM?**
+Hoy no. Solo Linux x86_64. ARM64 y otras plataformas son posibles, pero no están
+probadas.
+
+**¿Por qué se llama Velo?**
+Por velocidad. Y porque se escribe rápido.
+
+**¿Puedo ayudar?**
+Sí: pruébalo, cuenta lo que se rompe y mantén el alcance pequeño. Mira
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Hoja de ruta
+
+- [ ] Builds reproducibles en CI con un `brave-core` fijado
+- [ ] Tabla de benchmarks de RAM automatizada y publicada con metodología
+- [ ] Paquete AUR y Flatpak
+- [ ] Experimentos opcionales de ventana translúcida / compositor (estilo Zen)
+- [ ] Más ejemplos de `userContent.css`
+
+## Créditos
+
+Construido sobre [Brave](https://github.com/brave/brave-core) y
+[Chromium](https://www.chromium.org/). Bloqueo de anuncios por
+[`adblock-rust`](https://github.com/brave/adblock-rust). Velo es un proyecto
+independiente y no está afiliado ni respaldado por Brave Software.
+
+Licencia [Mozilla Public License 2.0](LICENSE).

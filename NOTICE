@@ -1,0 +1,32 @@
+Velo
+Copyright (c) 2026 Velo contributors
+
+Velo is an independent build overlay for Brave's browser core. It is not
+affiliated with, endorsed by, or sponsored by Brave Software, Inc.
+
+This product includes software developed by:
+
+  * The Chromium project and its contributors
+    https://www.chromium.org/
+    BSD-style licenses, see the Chromium source tree.
+
+  * Brave Software, Inc. and brave-core contributors
+    https://github.com/brave/brave-core
+    Mozilla Public License 2.0.
+
+  * The adblock-rust project
+    https://github.com/brave/adblock-rust
+    Mozilla Public License 2.0.
+
+"Brave", "Brave Shields", "Brave Rewards", "Brave Ads", "Leo" and the Brave
+lion logo are trademarks of Brave Software, Inc. Velo uses the name "Brave
+Shields" only to describe the upstream ad-blocking engine it includes.
+
+The Velo name, logo and the contents of this overlay are distributed under the
+Mozilla Public License 2.0 (see LICENSE), except where a file states otherwise.
+
+Source code for the MPL-covered components is available at:
+  https://github.com/brave/brave-core
+  https://github.com/brave/adblock-rust
+and the overlay that patches them:
+  https://github.com/h73212653-code/Velo

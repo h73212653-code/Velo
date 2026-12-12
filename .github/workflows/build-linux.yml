@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       brave_ref:
-        description: "brave-core git ref (tag or branch)"
+        description: "brave-core git ref (tag, commit or branch). Leave empty to use config/brave-core.ref"
         required: false
-        default: "master"
+        default: ""
   push:
     tags:
       - "v*"
@@ -33,7 +33,7 @@ jobs:
 
       - name: Clone brave-core and init Chromium
         env:
-          BRAVE_CORE_REF: ${{ github.event.inputs.brave_ref || 'master' }}
+          BRAVE_CORE_REF: ${{ github.event.inputs.brave_ref }}
         run: ./scripts/init.sh
 
       - name: Apply Velo overlay

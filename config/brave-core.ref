@@ -1,0 +1,4 @@
+# brave-core commit used by the v1.0.0 release.
+# Brave 1.103.27 / Chromium 160.1.103.0, fetched 2026-12-10.
+# Override with: BRAVE_CORE_REF=<tag-or-commit> ./scripts/init.sh
+18ab53539a862225513d4be2e8756e47a582f7af
