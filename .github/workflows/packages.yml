@@ -42,10 +42,12 @@ jobs:
       image: debian:12
 
     steps:
-      - name: Install git (actions/checkout needs it)
+      # The base image has neither git (actions/checkout needs it) nor python3
+      # (scripts/mk-package.py is what writes the package).
+      - name: Install git and python3
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends git ca-certificates
+          apt-get install -y --no-install-recommends git python3 ca-certificates
 
       - uses: actions/checkout@v4
 
@@ -123,8 +125,10 @@ jobs:
       image: ${{ matrix.image }}
 
     steps:
-      - name: Install git (actions/checkout needs it)
-        run: dnf -y install --setopt=install_weak_deps=False git which
+      # The base image has neither git (actions/checkout needs it) nor python3
+      # (scripts/mk-package.py is what writes the package).
+      - name: Install git and python3
+        run: dnf -y install --setopt=install_weak_deps=False git python3 which
 
       - uses: actions/checkout@v4
 

@@ -277,7 +277,7 @@ cat > "${PKGROOT}/usr/share/metainfo/velo.appdata.xml" <<EOF
   </keywords>
   <url type="homepage">https://github.com/h73212653-code/Velo</url>
   <url type="bugtracker">https://github.com/h73212653-code/Velo/issues</url>
-  <url type="help">https://github.com/h73212653-code/Velo/blob/main/docs/faq.md</url>
+  <url type="help">https://github.com/h73212653-code/Velo/blob/main/README.md</url>
   <launchable type="desktop-id">velo.desktop</launchable>
   <releases>
     <release version="${VERSION}" date="$(date -u -d "@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y-%m-%d)">
