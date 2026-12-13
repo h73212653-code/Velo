@@ -263,8 +263,13 @@ TAGS = {
     "SIGMD5": 1004,
     "SIGARCHIVESIZE": 1007,
     "SIGRESERVE": 1008,
-    "SIGSHA1": 1013,
-    "SIGSHA256": 1017,
+    # rpm's own names for the two header digests. rpmtag.h numbers everything under
+    # the signature base from 256 - RPMTAG_SHA1HEADER is HEADER_SIGBASE + 13 and
+    # RPMTAG_SHA256HEADER is HEADER_SIGBASE + 17 - so these are the tags rpm writes
+    # and the only ones it looks for. 1013 and 1017 look like them and are not: they
+    # are unassigned, and rpm walks straight past a digest it does not recognise.
+    "SHA1HEADER": 269,
+    "SHA256HEADER": 273,
 }
 
 DIGEST_SHA256 = 8
@@ -837,24 +842,28 @@ def pack_header(tags: list[tuple[int, int, object]]) -> bytes:
     return pack_region(tags, TAGS["HEADERIMMUTABLE"])
 
 
-# The six tags rpm's own rpmGenerateSignature stores, in tag order (rpm 4.19's
-# lib/rpmpkg.c maps each one back to a legacy signature tag of the same number, which
-# is how a reader recovers them). The region they make is exactly 306 bytes: 16 of
-# intro, 7 index entries (these six plus the region tag), and 178 bytes of data - 4
-# for the size, 16 for the MD5, 4 for the uncompressed payload size, 32 of reserved
-# space, 41 for the SHA-1 string, 65 for the SHA-256 string and the 16-byte region
-# trailer. That leaves the main header six bytes short of rpm's eight-byte boundary,
-# so six zero bytes of pad follow it: rpm pads whatever the signature region happens
-# to be rather than arranging for it to land evenly, and the CentOS 7 and CentOS 8
-# packages this layout was measured against carry four bytes of pad for the same
-# reason. A package over 4 GB would need rpm's 64-bit size tags, which keep the
-# region the same width by shrinking the reserved space; Velo is a quarter of that
-# limit, so the assert below is the guard.
+# The six tags rpm's own rpmGenerateSignature stores, in tag order (rpmtag.h maps
+# each RPMSIGTAG_* back to a signature tag of its own, which is how a reader recovers
+# them, and rpm's writer emits them in ascending tag order because its reader binary
+# searches the index). The region they make is exactly 308 bytes: 16 of intro, 7 index
+# entries (these six plus the region tag), and 180 bytes of data - 41 for the SHA-1
+# string, 65 for the SHA-256 string, 4 for the size, 16 for the MD5, 4 for the
+# uncompressed payload size, 32 of reserved space and the 16-byte region trailer. The
+# two strings come first because rpm's writer puts them first, and an int32 that
+# follows a 41-byte string starts four bytes later than the string ends: rpm aligns
+# each tag's data to that tag's type, and so do we, which is why the data is 180 bytes
+# rather than the 178 the tag contents add up to. That leaves the region four bytes
+# short of rpm's eight-byte boundary, so four zero bytes of pad follow it; rpm pads
+# whatever the signature region happens to be rather than arranging for it to land
+# evenly, and the Fedora and CentOS packages this layout was measured against carry
+# four bytes of pad for the same reason. A package over 4 GB would need rpm's 64-bit
+# size tags, which keep the region the same width by shrinking the reserved space;
+# Velo is a quarter of that limit, so the assert below is the guard.
 RPM_SIGNATURE_TAGS = (
-    TAGS["SIGSIZE"], TAGS["SIGMD5"], TAGS["SIGARCHIVESIZE"],
-    TAGS["SIGRESERVE"], TAGS["SIGSHA1"], TAGS["SIGSHA256"],
+    TAGS["SHA1HEADER"], TAGS["SHA256HEADER"], TAGS["SIGSIZE"],
+    TAGS["SIGMD5"], TAGS["SIGARCHIVESIZE"], TAGS["SIGRESERVE"],
 )
-SIGNATURE_REGION_SIZE = 16 + (16 * 7) + 178
+SIGNATURE_REGION_SIZE = 16 + (16 * 7) + 180
 
 
 def rpm_signature(header: bytes, payload: bytes, archivesize: int) -> bytes:
@@ -871,12 +880,16 @@ def rpm_signature(header: bytes, payload: bytes, archivesize: int) -> bytes:
     SHA-256 hex strings cover the main header region alone, and the archive size is
     the payload before compression. rpm 4.19's hdrblobDigestUpdate digests the magic,
     the two counts, the index and the data, which is byte for byte the region as it
-    sits on disk, so digesting the bytes we wrote is the same job. A package that
-    disagrees with its own digests is worse than one with no signature at all.
+    sits on disk, so digesting the bytes we wrote is the same job. The two hex strings
+    are plain hex, the same 40 and 64 characters the digest algorithms print, because
+    that is what rpm's own packages hold: its verification table asks for exactly 41
+    and 65 bytes, which is the string plus the byte that terminates it, and a value of
+    any other length is a value rpm never read. A package that disagrees with its own
+    digests is worse than one with no signature at all.
     """
     tags = [
-        (TAGS["SIGSHA256"], RPM_STRING, hashlib.sha256(header).hexdigest()),
-        (TAGS["SIGSHA1"], RPM_STRING, hashlib.sha1(header).hexdigest()),
+        (TAGS["SHA256HEADER"], RPM_STRING, hashlib.sha256(header).hexdigest()),
+        (TAGS["SHA1HEADER"], RPM_STRING, hashlib.sha1(header).hexdigest()),
         (TAGS["SIGMD5"], RPM_BIN, hashlib.md5(header + payload).digest()),
         (TAGS["SIGARCHIVESIZE"], RPM_INT32, archivesize),
         (TAGS["SIGSIZE"], RPM_INT32, len(header) + len(payload)),

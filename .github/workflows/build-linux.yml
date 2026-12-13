@@ -95,7 +95,7 @@ jobs:
       # package" without ever mentioning what it expected.
       - name: Read the packages back
         run: |
-          python3 scripts/rpm-dump.py "$(ls dist/velo-*.rpm | head -1)"
+          python3 scripts/rpm-dump.py --strict "$(ls dist/velo-*.rpm | head -1)"
           if command -v dpkg-deb >/dev/null 2>&1; then
             dpkg-deb --info "$(ls dist/velo_*_amd64.deb | head -1)" > /dev/null
             echo "[ok] dpkg-deb reads the .deb too"

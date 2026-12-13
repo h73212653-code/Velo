@@ -80,11 +80,15 @@ jobs:
               data-listing.txt
           done
 
+      # Debian's own container images ship an apt.conf.d that turns Recommends off,
+      # which is an image preference and not a statement about the package: turn them
+      # back on so this step proves what a normal Debian desktop does with them.
       - name: Install it with apt
-        run: apt-get install -y "./dist/velo_1.0.0_amd64.deb"
+        run: apt-get install -y -o APT::Install-Recommends=true "./dist/velo_1.0.0_amd64.deb"
 
       - name: Check what dpkg installed
         run: |
+          set -x
           dpkg -s velo | grep -q '^Status: install ok installed'
           dpkg -s velo | grep -q '^Depends: .*libnss3'
           test -z "$(dpkg -V velo)"
@@ -147,18 +151,58 @@ jobs:
       # scripts/rpm-dump.py walks the file the way rpm's lib/hdrblob.c does, so it
       # fails on the same packages rpm fails on and says which count, offset or digest
       # disagrees. Running it first means a format mistake shows up as a line from the
-      # writer's own reader instead of as rpm refusing to open the file.
+      # writer's own reader instead of as rpm refusing to open the file. --strict also
+      # fails a tag rpm has no table entry for, which is a value nobody can read back.
       - name: Check the container with our own reader
-        run: python3 scripts/rpm-dump.py "./$(ls dist/velo-*.rpm | head -1)"
+        run: python3 scripts/rpm-dump.py --strict "./$(ls dist/velo-*.rpm | head -1)"
 
-      - name: Open it with rpm
+      # The referee is rpm itself, but the standard is not a list of expectations
+      # written down here: it is the verdicts rpm gives the package this Fedora release
+      # built with this rpm. Fedora's own hello is downloaded, both packages are asked
+      # the same question, and Velo has to be credited with everything Fedora's package
+      # is. That is how a digest at a tag rpm does not know about becomes a failure
+      # instead of a line nobody reads: rpm finds nothing to verify, says so, and the
+      # comparison with the real package shows the difference.
+      - name: Open it with rpm, and compare with Fedora's own package
+        run: |
+          set -o pipefail
+          RPM="./$(ls dist/velo-*.rpm | head -1)"
+          dnf -y install --setopt=cachedir=./reference --setopt=keepcache=True \
+            --setopt=install_weak_deps=False hello
+          REFERENCE="$(find ./reference -name 'hello-*.rpm' | head -1)"
+          test -n "${REFERENCE}"
+          # -v because a bare -K says only "digests OK" or "DIGESTS NOT OK" and never
+          # which digest it disputed. The file's own name is dropped from both lists so
+          # that the two files are the same kind of thing: label and verdict, sorted.
+          # pipefail matters: without it, an rpm that never ran would look identical to
+          # an rpm that found nothing to complain about.
+          for pkg in "${REFERENCE}" "${RPM}"; do
+            out=verdicts-reference.txt
+            test "${pkg}" = "${RPM}" && out=verdicts-velo.txt
+            rpm -K -v --nosignature "${pkg}" | sed -n 's/^[[:space:]]*//p' \
+              | grep -v '\.rpm:$' | sort > "${out}"
+            test -s "${out}"
+          done
+          echo "verdicts for $(basename "${REFERENCE}"), built by Fedora:"
+          cat verdicts-reference.txt
+          echo "verdicts for Velo:"
+          cat verdicts-velo.txt
+          missing="$(comm -23 verdicts-reference.txt verdicts-velo.txt)"
+          if [ -n "${missing}" ]; then
+            echo "[fail] rpm credits Fedora's own package with what it does not credit Velo with:"
+            echo "${missing}"
+            exit 1
+          fi
+          if grep -Ein 'NOTFOUND|FAILED|BAD' verdicts-velo.txt; then
+            echo "[fail] rpm found something to complain about in Velo's package"
+            exit 1
+          fi
+          echo "[ok] rpm credits Velo's package with every digest it credits Fedora's with"
+
+      - name: Read the metadata rpm recovered
         run: |
           RPM="./$(ls dist/velo-*.rpm | head -1)"
           rpm -qpi "${RPM}"
-          # -v because a bare -K only prints "DIGESTS NOT OK" and never says which
-          # digest it disputed, and the tag values rpm itself recovered from the
-          # signature header are the other half of that answer.
-          rpm -K -v --nosignature "${RPM}"
           rpm -qp --qf 'sha256=%{SHA256HEADER} sha1=%{SHA1HEADER} md5=%{=MB4:SIGMD5}\n' "${RPM}" || true
           rpm -qpl "${RPM}" > file-table.txt
           for want in /opt/velo/velo /opt/velo/velo_sandbox /opt/velo/velo-stub \
@@ -167,8 +211,10 @@ jobs:
             grep -qxF "${want}" file-table.txt || {
               echo "missing from the RPM file table: ${want}"; exit 1; }
           done
-          rpm -qpr "${RPM}" | grep -qF 'libnss3.so()(64bit)'
-          rpm -qp --qf '%{RECOMMENDS}\n' "${RPM}" | grep -qF 'desktop-file-utils'
+          # rpm 6 retired the single-letter query modes, so these are the long options
+          # both rpm 4 and rpm 6 answer to.
+          rpm -qp --requires "${RPM}" | grep -qxF 'libnss3.so()(64bit)'
+          rpm -qp --recommends "${RPM}" | grep -qxF 'desktop-file-utils'
           # rpm installs the payload by walking it in step with the file table, so
           # the two lists must say the same thing.
           rpm2cpio "${RPM}" | cpio -t > payload-list.txt
@@ -195,6 +241,7 @@ jobs:
 
       - name: Check what rpm installed
         run: |
+          set -x
           rpm -q velo
           test -z "$(rpm -V velo)"
           stat -c '%a %U' /opt/velo/velo_sandbox | grep -qx '4755 root'

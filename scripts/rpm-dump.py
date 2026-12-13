@@ -101,11 +101,28 @@ MAIN_TAG_NAMES = {
     5093: "PAYLOADDIGESTALGO", 5010: "FILECAPS", 5000: "FILENAMES",
 }
 SIGNATURE_TAG_NAMES = {
-    62: "HEADERSIGNATURES", 1000: "SIGSIZE", 1001: "LEMD5_1", 1002: "PGP",
-    1003: "LEMD5_2", 1004: "SIGMD5", 1005: "SIGGPG", 1006: "PGP5",
-    1007: "SIGARCHIVESIZE", 1008: "SIGRESERVE", 1013: "SHA1HEADER",
-    1017: "SHA256HEADER", 261: "RSAHEADER", 262: "DSAHEADER", 267: "PGP",
-    268: "PGP", 1010: "SIGSIZE64",
+    # rpm numbers the tags of a signature header from two bases at once, and mixing
+    # them up is easy and silent. The legacy ones are absolute: rpmtag.h spells them
+    # RPMSIGTAG_SIZE 1000 ... RPMSIGTAG_RESERVEDSPACE 1008. The signature-base ones
+    # are HEADER_SIGBASE + n with HEADER_SIGBASE = 256, so RPMTAG_SHA1HEADER is 269
+    # and RPMTAG_SHA256HEADER is 273; rpmtag.h then renames each one back onto the
+    # legacy range (RPMSIGTAG_SHA1 = RPMTAG_SHA1HEADER), which is why 1013 and 1017
+    # look like plausible tags when they are nothing of the kind - rpm has no table
+    # entry for them and reads straight past a digest it does not recognise.
+    62: "HEADERSIGNATURES", 267: "DSAHEADER", 268: "RSAHEADER", 269: "SHA1HEADER",
+    270: "LONGSIGSIZE", 271: "LONGARCHIVESIZE", 273: "SHA256HEADER",
+    274: "FILESIGNATURES", 275: "FILESIGNATURELENGTH", 276: "VERITYSIGNATURES",
+    277: "VERITYSIGNATUREALGO", 278: "OPENPGP", 279: "SHA3_256HEADER",
+    999: "RESERVED",
+    1000: "SIGSIZE", 1001: "LEMD5_1", 1002: "PGP", 1003: "LEMD5_2",
+    1004: "SIGMD5", 1005: "SIGGPG", 1006: "PGP5", 1007: "SIGARCHIVESIZE",
+    1008: "SIGRESERVE",
+}
+# The tags rpm's verification table (lib/rpmvs.cc's rpmvfytags) actually looks for in
+# a signature header. Anything else in that region is stored, dumped and ignored.
+RPM_KNOWN_SIGNATURE_TAGS = {
+    62, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 999,
+    1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008,
 }
 # rpm maps the payload digest algorithm numbers onto its own hash registry; 8 is
 # SHA256 and is what every Fedora package uses.
@@ -398,8 +415,8 @@ def verify_digests(path: pathlib.Path, signature: Region, header: Region, payloa
     """What rpm's headerCheck does: digest what was read, then believe the claims."""
     header_bytes = path.read_bytes()[header.offset:header.end]
     claims = {
-        "SHA256HEADER": (signature.text(1017), hashlib.sha256(header_bytes).hexdigest()),
-        "SHA1HEADER": (signature.text(1013), hashlib.sha1(header_bytes).hexdigest()),
+        "SHA256HEADER": (signature.text(273), hashlib.sha256(header_bytes).hexdigest()),
+        "SHA1HEADER": (signature.text(269), hashlib.sha1(header_bytes).hexdigest()),
         "SIGMD5": ((signature.raw(1004) or b"").hex() or None,
                    hashlib.md5(header_bytes + payload).hexdigest()),
         "SIGSIZE": ((signature.numbers(1000) or [None])[0], len(header_bytes) + len(payload)),
@@ -493,6 +510,8 @@ def main() -> int:
     parser.add_argument("package", type=pathlib.Path)
     parser.add_argument("--tags", default="", help="comma-separated tag names to print from the main header")
     parser.add_argument("--all-tags", action="store_true", help="print every tag of both regions")
+    parser.add_argument("--strict", action="store_true",
+                        help="treat warnings - tags rpm would silently ignore - as failures")
     args = parser.parse_args()
 
     try:
@@ -504,6 +523,15 @@ def main() -> int:
 
     failures = verify_digests(args.package, signature, header, payload)
     failures += verify_payload(header, signature, payload)
+
+    # rpm only ever looks for the tags in lib/rpmvs.cc's table, so a tag outside it is
+    # not a value anybody can read: rpm dumps it and moves on. That is how a digest at
+    # a made-up tag number looks like a signed package and verifies as an unsigned one.
+    unknown = sorted({entry["tag"] for entry in signature.entries
+                      if entry["tag"] not in RPM_KNOWN_SIGNATURE_TAGS})
+    for tag in unknown:
+        print(f"[warn] signature header carries tag {tag}, which rpm has no table entry "
+              f"for: it will ignore it")
 
     if args.all_tags:
         print("signature header:")
@@ -517,6 +545,8 @@ def main() -> int:
 
     for region in (signature, header):
         failures += len(region.problems)
+    if args.strict:
+        failures += len(unknown)
     print("[ok] the container satisfies rpm's reader checks" if failures == 0
           else f"[fail] {failures} problem(s) rpm's reader would not accept")
     return 0 if failures == 0 else 1
