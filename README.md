@@ -369,7 +369,7 @@ machine.
 | Patches in the overlay | 39, all checked against the pinned sources |
 | Pinned base | Brave 1.103.27 / Chromium 160.1.103.0 |
 | Download, AppImage | ~267 MB |
-| Download, `.deb` and `.rpm` | ~215 MB each, 670 files, ~810 MB installed |
+| Download, `.deb` and `.rpm` | ~215 MB each, ~810 MB installed, the same payload in both |
 | Runtime libraries required | 31, verified against `DT_NEEDED` |
 | Ad-block probe | 3/3 third-party ad URLs blocked, control URL loaded |
 

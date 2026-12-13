@@ -206,6 +206,16 @@ TAGS = {
     "HEADERSIGNATURES": 62,
     "HEADERIMMUTABLE": 63,
     "HEADERI18NTABLE": 100,
+    # The prefixes a package may be moved under, which is what makes
+    # "rpm -ivh --relocate /opt/velo=/opt/velo-1.0.0" a thing that works on Velo's
+    # .rpm. rpmtag.h still calls this RPMTAG_PREFIXES and prints 50 next to it, but
+    # 50 is rpm 3's number and header.c's hdrchkTag() rejects "tag < HEADER_I18NTABLE"
+    # - a main header carrying 50 is a package rpm will not even open, which is what
+    # "rpm: not an rpm package" meant the first time this tag was tried here. 1098 is
+    # where rpm's own packager writes it - Fedora 39's hello, built with rpm 4.19, and
+    # a relocatable package built with rpmbuild 6.0.1 both carry it there - and where
+    # rpm's %{PREFIXES} macro reads it back.
+    "PREFIXES": 1098,
     "NAME": 1000,
     "VERSION": 1001,
     "RELEASE": 1002,
@@ -289,6 +299,14 @@ RPMSENSE_SCRIPT_POST = 1 << 10
 # other parent it creates on demand, as it does for a Fedora package that drops
 # files in /usr/bin without ever listing the directory.
 RPM_OWNED_DIRS = ("opt/velo", "usr/share/doc/velo", "usr/share/licenses/velo")
+# rpm's relocatable prefix. PREFIXES is what makes
+# "rpm -ivh --relocate /opt/velo=/opt/velo-1.0.0" work, and declaring it is what a
+# spec's "Prefix:" line does: dnf still installs at the declared place unless somebody
+# asks for a different one. rpm's own packager writes no marker file for a prefix -
+# a relocatable package built with rpmbuild 6.0.1 carries two files and neither is
+# named INSTALL - so nothing is added to the payload and the two containers stay
+# byte-for-byte the same set of files.
+RPM_PREFIX = "/opt/velo"
 CPIO_MAGIC = b"070701"
 CPIO_HEADER_LEN = 110  # 6 magic bytes + 13 eight-hex-digit fields
 CPIO_TRAILER = "TRAILER!!!"  # rpm's trailer name; ten characters, plus the NUL
@@ -719,6 +737,9 @@ def rpm_tags(entries: list[Entry], meta: dict, payload_digest: str) -> list[tupl
 
     return [
         (TAGS["NAME"], RPM_STRING, NAME),
+        # Where the package may be moved to. rpm reads this tag when somebody asks
+        # for --relocate or --prefix, and refuses the request outright without it.
+        (TAGS["PREFIXES"], RPM_STRING_ARRAY, [RPM_PREFIX]),
         (TAGS["VERSION"], RPM_STRING, meta["version"]),
         (TAGS["RELEASE"], RPM_STRING, meta["release"]),
         (TAGS["SUMMARY"], RPM_I18NSTRING, SUMMARY),

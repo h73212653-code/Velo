@@ -378,7 +378,7 @@ tamaños son aproximados; `bench-ram.sh` imprime la memoria de *tu* máquina.
 | Parches en la capa | 39, todos comprobados contra las fuentes fijadas |
 | Base fijada | Brave 1.103.27 / Chromium 160.1.103.0 |
 | Descarga, AppImage | ~267 MB |
-| Descarga, `.deb` y `.rpm` | ~215 MB cada uno, 670 archivos, ~810 MB instalados |
+| Descarga, `.deb` y `.rpm` | ~215 MB cada uno, ~810 MB instalados, el mismo payload en ambos |
 | Bibliotecas de runtime requeridas | 31, verificadas contra `DT_NEEDED` |
 | Prueba de bloqueo | 3/3 URLs de anuncios de terceros bloqueadas, la URL de control cargó |
 

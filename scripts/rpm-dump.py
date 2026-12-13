@@ -69,7 +69,7 @@ TAG_TYPES = {
     1011: 6, 1014: 6, 1015: 6, 1016: 9, 1020: 6, 1021: 6, 1022: 6, 1023: 6, 1024: 6,
     1025: 6, 1026: 6, 1028: 4, 1030: 3, 1033: 3, 1034: 4, 1035: 8, 1036: 8, 1037: 4,
     1039: 8, 1040: 8, 1044: 6, 1045: 4, 1046: 4, 1047: 8, 1048: 4, 1049: 8, 1050: 8,
-    1064: 6, 1085: 8, 1086: 8, 1087: 8, 1088: 8, 1095: 4, 1096: 4, 1112: 4, 1113: 8,
+    1064: 6, 1085: 8, 1086: 8, 1087: 8, 1088: 8, 1095: 4, 1096: 4, 1098: 8, 1112: 4, 1113: 8,
     1116: 4, 1117: 8, 1118: 8, 1124: 6, 1125: 6, 5011: 4, 5046: 8, 5047: 8, 5048: 4,
     5092: 8, 5093: 4,
 }
@@ -77,6 +77,12 @@ TAG_TYPES = {
 # Names, split the way the two headers are: tag 1000 is SIGSIZE in the signature
 # header and NAME in the main one, and rpm keeps them apart by which region they are
 # in, so a single table would name half of them wrongly.
+#
+# PREFIXES is 1098, not the 50 rpmtag.h still prints for RPMTAG_PREFIXES: 50 is what
+# rpm 3 used, and header.c's hdrchkTag() rejects "tag < HEADER_I18NTABLE", so a main
+# header carrying 50 is a package rpm will not open. Every rpm-written package checked
+# here - Fedora 39's hello (rpm 4.19), a relocatable package built by rpmbuild 6.0.1 -
+# carries the prefix list at 1098, and rpm's %{PREFIXES} macro reads that one back.
 MAIN_TAG_NAMES = {
     63: "HEADERIMMUTABLE", 100: "I18NTABLE", 1000: "NAME", 1001: "VERSION",
     1002: "RELEASE", 1004: "SUMMARY", 1005: "DESCRIPTION", 1006: "BUILDTIME",
@@ -91,6 +97,7 @@ MAIN_TAG_NAMES = {
     1064: "RPMVERSION", 1080: "CHANGELOGTIME", 1081: "CHANGELOGNAME",
     1082: "CHANGELOGTEXT", 1085: "PREINPROG", 1086: "POSTINPROG", 1087: "PREUNPROG",
     1088: "POSTUNPROG", 1095: "FILEDEVICES", 1096: "FILEINODES", 1097: "FILELANGS",
+    1098: "PREFIXES",
     1112: "PROVIDEFLAGS", 1113: "PROVIDEVERSION", 1116: "DIRINDEXES",
     1117: "BASENAMES", 1118: "DIRNAMES", 1122: "OPTFLAGS", 1124: "PAYLOADFORMAT",
     1125: "PAYLOADCOMPRESSOR", 1126: "PAYLOADFLAGS", 1132: "PLATFORM",
