@@ -34,6 +34,20 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
           df -h
 
+      # A Chromium + brave-core checkout is ~100 GB before it is even built, and
+      # the stock hosted runner has ~14 GB free after the cleanup above. Saying so
+      # in ten seconds is better than spending twenty minutes downloading until
+      # gclient dies with ENOSPC halfway through an asset, which is exactly what
+      # the last run of this workflow did.
+      - name: Check this runner has room for a Chromium build
+        run: |
+          avail=$(df --output=avail -BG / | tail -1 | tr -dc '0-9')
+          echo "free disk: ${avail} GB"
+          if [ "${avail}" -lt 80 ]; then
+            echo "::error::A Chromium + brave-core build needs 80+ GB free, and this runner has ${avail} GB. Set the VELO_RUNNER repository variable to a self-hosted runner (Settings -> Actions -> Variables) or use a larger runner, then re-run. Nothing has been downloaded."
+            exit 1
+          fi
+
       - name: Checkout Velo overlay
         uses: actions/checkout@v4
 
