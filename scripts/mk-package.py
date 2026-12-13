@@ -55,7 +55,7 @@ HOMEPAGE = "https://github.com/h73212653-code/Velo"
 VENDOR = "Velo Project"
 MAINTAINER = "Velo Project <h73212653-code@users.noreply.github.com>"
 LICENSE = "MPL-2.0"
-SUMMARY = "Ultralight web browser with Brave Shields"
+SUMMARY = "Minimal web browser with Brave Shields"
 DESCRIPTION = """\
 Velo is Chromium plus Brave Shields and nothing else: no crypto wallet, no
 rewards programme, no Brave Ads, no AI assistant, no news feed, no telemetry.

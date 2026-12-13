@@ -266,7 +266,7 @@ cat > "${PKGROOT}/usr/share/metainfo/velo.appdata.xml" <<EOF
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MPL-2.0</project_license>
   <name>Velo</name>
-  <summary>Ultralight web browser with Brave Shields</summary>
+  <summary>Minimal web browser with Brave Shields</summary>
   <description>
     <p>Velo blocks ads, trackers and fingerprinting with Brave Shields and
     ships its filter lists, so a new profile starts blocking immediately. No

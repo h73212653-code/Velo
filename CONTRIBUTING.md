@@ -65,7 +65,8 @@ subscription URLs and the bundled file names live in `VELO_ADBLOCK_PATCHES`
 
 - Keep the diff focused. Separate "fix" and "refactor" commits.
 - Explain *why* in the description, not only *what*.
-- Update the README if user-facing behaviour changes.
+- Update the README or the relevant page in `docs/` if user-facing behaviour
+  changes.
 - Do not bump the pinned `brave-core` commit and add features in the same PR.
 
 ## Commit messages
