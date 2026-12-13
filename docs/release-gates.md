@@ -48,9 +48,10 @@ of strings someone wrote down.
 Two different claims are often mixed together:
 
 1. **Packaging is reproducible.** The same staged tree, the same
-   `SOURCE_DATE_EPOCH` and the same packaging script produce byte-identical
-   `.deb`/`.rpm` files. This is what `cmp` checks above, and what the project
-   has demonstrated locally.
+   `SOURCE_DATE_EPOCH` and the same packaging script are meant to produce
+   byte-identical `.deb`/`.rpm` files. That is what the `cmp` gate checks; it has
+   not been run twice on a real payload in this release, so treat it as a design
+   target, not a result.
 2. **The browser build is reproducible.** Two independent Chromium builds from
    the same source produce the same binary. That is a much larger claim and is
    not made. If two builds differ, the difference is investigated and reported,

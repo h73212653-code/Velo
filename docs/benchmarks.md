@@ -132,6 +132,6 @@ If you publish a table, include:
 - Number of tabs, URLs, extensions and `--wait`.
 - Median of at least 3 runs, plus the raw samples if possible.
 
-Please don't present a single cherry-picked run as a general claim. Velo is
-lighter because it removes services, not because of magic; the exact difference
-depends on the workload.
+Please don't present a single cherry-picked run as a general claim. Velo removes
+services, and the point of this page is to find out what that is worth on a given
+workload — not to assume a number before measuring it.

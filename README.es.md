@@ -4,7 +4,7 @@
 
 # Velo
 
-**Chromium + Brave Shields. Nada innecesario.**
+**Chromium + Brave Shields. Nada más.**
 
 Un navegador mínimo y centrado en la privacidad para Linux.
 
@@ -16,7 +16,7 @@ Un navegador mínimo y centrado en la privacidad para Linux.
 ![chromium](https://img.shields.io/badge/Chromium-160-3B82F6?style=flat-square)
 ![license](https://img.shields.io/badge/license-MPL--2.0-06B6D4?style=flat-square)
 
-[Instalar](#instalar) · [Documentación](#documentación) · [Datos verificados](#datos-verificados-100) ·
+[Instalar](#instalar) · [Documentación](#documentación) · [Estado](#estado-actual) ·
 [Preguntas](#preguntas-frecuentes) · [Hoja de ruta](#hoja-de-ruta) · [English](README.md)
 
 </div>
@@ -110,6 +110,18 @@ FUSE, las librerías `t64` de Ubuntu, openSUSE— está en
   [maintenance.md](docs/maintenance.md).
 - **Artefactos sin firma.** Solo checksums; ver [security.md](docs/security.md).
 
+### Números verificados
+
+| **39** | **3/3** | **31** | **671** | **160** |
+| :---: | :---: | :---: | :---: | :---: |
+| parches comprobados contra el pin | URLs de anuncios de terceros bloqueadas, control cargado | librerías de runtime, comparadas con `DT_NEEDED` | archivos y enlaces idénticos en el `.deb` y el `.rpm` | base de Chromium |
+
+La descarga es de **267 MB** para el AppImage y **212 MB** para cada paquete,
+unos **810 MB** instalados. Son comprobaciones, no resultados comparativos de
+rendimiento. No hay ninguna afirmación publicada de RAM o CPU hasta que
+[benchmarks.md](docs/benchmarks.md) tenga números medidos. Los comandos detrás de
+cada fila están en [release-gates.md](docs/release-gates.md) (en inglés).
+
 ## Limitaciones
 
 - **Sin Widevine / DRM**, así que Netflix, Spotify y servicios similares no
@@ -122,18 +134,6 @@ FUSE, las librerías `t64` de Ubuntu, openSUSE— está en
   rutinario.
 - **Sin resultados de rendimiento publicados.** La metodología existe; los
   números no. Ver [benchmarks.md](docs/benchmarks.md).
-
-## Datos verificados (1.0.0)
-
-| **39** | **3/3** | **31** | **671** | **160** |
-| :---: | :---: | :---: | :---: | :---: |
-| parches comprobados contra el pin | URLs de anuncios de terceros bloqueadas, control cargado | librerías de runtime, comparadas con `DT_NEEDED` | archivos y enlaces idénticos en el `.deb` y el `.rpm` | base de Chromium |
-
-La descarga es de **268 MB** para el AppImage y **212 MB** para cada paquete,
-unos **810 MB** instalados. Son comprobaciones, no resultados comparativos de
-rendimiento. No hay ninguna afirmación publicada de RAM o CPU hasta que
-[benchmarks.md](docs/benchmarks.md) tenga números medidos. Los comandos detrás de
-cada fila están en [release-gates.md](docs/release-gates.md) (en inglés).
 
 ## Preguntas frecuentes
 

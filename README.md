@@ -4,7 +4,7 @@
 
 # Velo
 
-**Chromium + Brave Shields. Nothing unnecessary.**
+**Chromium + Brave Shields. Nothing else.**
 
 A minimal, privacy-focused browser for Linux.
 
@@ -16,7 +16,7 @@ A minimal, privacy-focused browser for Linux.
 ![chromium](https://img.shields.io/badge/Chromium-160-3B82F6?style=flat-square)
 ![license](https://img.shields.io/badge/license-MPL--2.0-06B6D4?style=flat-square)
 
-[Install](#install) · [Documentation](#documentation) · [Verified facts](#verified-facts-100) ·
+[Install](#install) · [Documentation](#documentation) · [Status](#current-status) ·
 [FAQ](#faq) · [Roadmap](#roadmap) · [Español](README.es.md)
 
 </div>
@@ -108,6 +108,18 @@ Ubuntu's `t64` libraries, openSUSE — is in
   [maintenance.md](docs/maintenance.md).
 - **Unsigned artifacts.** Checksums only; see [security.md](docs/security.md).
 
+### Verified numbers
+
+| **39** | **3/3** | **31** | **671** | **160** |
+| :---: | :---: | :---: | :---: | :---: |
+| patches checked against the pin | third-party ad URLs blocked, control loaded | runtime libraries, matched to `DT_NEEDED` | files and symlinks identical in the `.deb` and `.rpm` | Chromium base |
+
+The download is **267 MB** for the AppImage and **212 MB** for each package,
+about **810 MB** installed. These are checks, not comparative performance
+results. There is no published RAM or CPU claim until
+[benchmarks.md](docs/benchmarks.md) contains measured numbers. The commands behind
+every row are in [release-gates.md](docs/release-gates.md).
+
 ## Limitations
 
 - **No Widevine / DRM**, so Netflix, Spotify and similar services do not play
@@ -119,18 +131,6 @@ Ubuntu's `t64` libraries, openSUSE — is in
 - **Linux x86_64 only.** Windows is future work, after Linux releases are routine.
 - **No published performance results yet.** The methodology exists; the numbers
   do not. See [benchmarks.md](docs/benchmarks.md).
-
-## Verified facts (1.0.0)
-
-| **39** | **3/3** | **31** | **671** | **160** |
-| :---: | :---: | :---: | :---: | :---: |
-| patches checked against the pin | third-party ad URLs blocked, control loaded | runtime libraries, matched to `DT_NEEDED` | files and symlinks identical in the `.deb` and `.rpm` | Chromium base |
-
-The download is **268 MB** for the AppImage and **212 MB** for each package,
-about **810 MB** installed. These are checks, not comparative performance
-results. There is no published RAM or CPU claim until
-[benchmarks.md](docs/benchmarks.md) contains measured numbers. The commands behind
-every row are in [release-gates.md](docs/release-gates.md).
 
 ## FAQ
 
