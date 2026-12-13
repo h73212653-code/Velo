@@ -12,6 +12,16 @@ if [ ! -x "${OUT_DIR}/velo" ]; then
   exit 1
 fi
 
+# appimagetool needs scratch space: the runtime unpacks itself, and mksquashfs
+# wants room for the image plus its lookup tables. /tmp is a small tmpfs on many
+# desktops - it ran full here once and produced an AppImage full of empty files
+# while still exiting 0 - so keep the working area on the filesystem that holds
+# the output, and clean it up whatever happens.
+TMP_WORK="${DIST_DIR}/.tmp"
+mkdir -p "${TMP_WORK}"
+export TMPDIR="${TMP_WORK}"
+trap 'rm -rf "${TMP_WORK}"' EXIT
+
 rm -rf "${APPDIR}"
 mkdir -p "${APPDIR}/usr/bin" "${APPDIR}/usr/share/icons/hicolor/256x256/apps"
 
@@ -93,6 +103,29 @@ fi
 
 echo "[info] Building ${APPIMAGE_OUT}..."
 ARCH=x86_64 "${APPIMAGETOOL}" --appimage-extract-and-run "${APPDIR}" "${APPIMAGE_OUT}"
+# A silent appimagetool failure looks exactly like a successful one: an AppImage of
+# the right size whose every file is zero bytes. Read AppRun back out of the image
+# and compare the sizes before calling it done.
+echo "[info] Checking that ${APPIMAGE_OUT} really contains the app..."
+CHECK_DIR="$(mktemp -d "${TMP_WORK}/check.XXXXXX")"
+if ! (
+  cd "${CHECK_DIR}" &&
+  "${APPIMAGE_OUT}" --appimage-extract AppRun >/dev/null 2>&1 &&
+  [ -s squashfs-root/AppRun ]
+); then
+  echo "[error] ${APPIMAGE_OUT} does not contain a readable AppRun: packing failed" >&2
+  exit 1
+fi
+rm -rf "${CHECK_DIR}"
+
+appdir_kb="$(du -sk "${APPDIR}" | cut -f1)"
+image_kb="$(du -sk "${APPIMAGE_OUT}" | cut -f1)"
+if [ "${image_kb}" -lt "$(( appdir_kb / 10 ))" ]; then
+  echo "[error] ${APPIMAGE_OUT} is ${image_kb} KB for a ${appdir_kb} KB AppDir:" >&2
+  echo "        the squashfs is missing its contents" >&2
+  exit 1
+fi
+
 (cd "${DIST_DIR}" && sha256sum "$(basename "${APPIMAGE_OUT}")" > "$(basename "${APPIMAGE_OUT}").sha256")
 echo "[done] AppImage ready: ${APPIMAGE_OUT}"
 echo "[done] SHA-256 ready: ${APPIMAGE_OUT}.sha256"
