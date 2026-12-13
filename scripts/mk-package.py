@@ -500,7 +500,13 @@ def tar_from_tree(entries: list[Entry]) -> bytes:
                 info.type = tarfile.SYMTYPE
                 info.linkname = entry.link
                 info.size = 0
-                info.mode = 0o7777
+                # dpkg's own data.tar records a symlink as lrwxrwxrwx with size 0 -
+                # 0777, what lstat gives the target of a symlink on Linux, and the
+                # mode no kernel ever consults. 0o7777 put setuid, setgid and sticky
+                # on every symlink instead, which is not what dpkg writes and made the
+                # two containers disagree about metadata for a file they otherwise
+                # held byte for byte.
+                info.mode = 0o777
                 tar.addfile(info)
             else:
                 info.size = entry.size

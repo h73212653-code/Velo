@@ -42,7 +42,14 @@ MUST_BE_PRESENT = (
 
 
 def record(name: str, kind: str, mode: int, uid: int, gid: int, size: int, body: bytes) -> tuple:
-    return (name, kind, f"{mode & 0o7777:04o}", uid, gid, size, hashlib.sha256(body).hexdigest())
+    # A symlink's size is its own field in neither format: dpkg's tar writes 0 and
+    # puts the target in the linkname field, while rpm's cpio writes the target as
+    # the record body and counts it. Both are correct, so the size compared here is
+    # the target's length, which is what both of them mean.
+    if kind == "l":
+        size = len(body)
+    return (name, kind, f"{mode & 0o7777:04o}", uid, gid, size,
+            hashlib.sha256(body).hexdigest())
 
 
 def deb_members(path: pathlib.Path) -> list[tuple]:
