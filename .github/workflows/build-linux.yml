@@ -22,6 +22,11 @@ on:
 
 jobs:
   build-linux:
+    # A stock hosted runner cannot hold the checkout, let alone the build. On a
+    # tag push without VELO_RUNNER there is nothing useful to do; a manual run
+    # still executes the disk check below so the limitation is printed instead
+    # of guessed.
+    if: vars.VELO_RUNNER != '' || github.event_name == 'workflow_dispatch'
     runs-on: ${{ vars.VELO_RUNNER || 'ubuntu-24.04' }}
     # actions/checkout needs read; the tag build hands its artifacts to the GitHub
     # Release, which needs write, and the default token of a newer repository is
