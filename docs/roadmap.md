@@ -7,6 +7,9 @@ planned — so a release can be checked against a promise instead of a mood.
 Nothing here is marked done until it is published in a release and the check that
 proves it runs in CI.
 
+Each open item is a GitHub issue, numbered where it appears below, so the plan and
+the work queue are the same list.
+
 ## Where 1.0.0 stands
 
 | Area | State | Checked by |
@@ -29,21 +32,21 @@ release 1.1 and 1.2 below.
 **Goal:** a new user installs with one command, and the file they get can be
 checked without trusting a screenshot.
 
-- **Trim the locale payload.** `locales/` is roughly 190 MB of the ~810 MB
+- **Trim the locale payload** (#1). `locales/` is roughly 190 MB of the ~810 MB
   installed tree. Ship the languages that a build declares in `config/locales`
   (start with `en`, `es`, `pt_BR`, `fr`, `de`, `it`) and document that more can be
   added. *Done when* `du -sh` on the staged tree shows the smaller size and the
   smoke test still passes.
-- **Sign the artifacts.** A detached signature (minisign or GPG) next to each
+- **Sign the artifacts** (#2). A detached signature (minisign or GPG) next to each
   `.sha256`, with the public key in the repository and the verification command in
   the README. *Done when* a fresh clone can verify a downloaded release with the
   documented command.
-- **AUR `velo-bin`.** The build machine is Arch; this is the shortest path to
+- **AUR `velo-bin`** (#3). The build machine is Arch; this is the shortest path to
   `yay -S velo-bin`. *Done when* the PKGBUILD builds from a release asset in a
   clean chroot (`makepkg --syncdeps` in a container).
-- **Flatpak.** Gives a repository and updates managed by the runtime. *Done when*
+- **Flatpak** (#4). Gives a repository and updates managed by the runtime. *Done when*
   `flatpak install` from a local remote runs the browser with Shields working.
-- **State the update promise.** In the README: how a release happens, how often
+- **State the update promise** (#5). In the README: how a release happens, how often
   the pin is expected to move, and what a user must do. *Done when* the README
   says it and `SECURITY.md` links to it.
 
@@ -51,13 +54,13 @@ checked without trusting a screenshot.
 
 **Goal:** every performance claim is a number someone else can reproduce.
 
-- **Published benchmarks.** Run `scripts/bench-ram.sh` on stated hardware against
+- **Published benchmarks** (#6). Run `scripts/bench-ram.sh` on stated hardware against
   Brave and Chromium, with versions, kernel, compositor and method recorded in
   `docs/benchmarks.md`. *Done when* the table has real numbers and the README links
   to it, with the sample-count and variance shown.
 - **Startup and idle CPU.** Same treatment: `--runs`, median, and the machine
   named. *Done when* a reader can rerun the exact command.
-- **Regression guard.** A CI job that fails if the packaged size or the number of
+- **Regression guard** (#7). A CI job that fails if the packaged size or the number of
   runtime libraries grows without the change saying so. *Done when* the check can
   be broken on purpose and fails.
 
@@ -66,11 +69,11 @@ on in every measurement.
 
 ## 1.3 — Make contributing ordinary
 
-- `CHANGELOG.md`, generated from release notes, newest first.
-- Pull-request template with the checklist CI already enforces.
+- `CHANGELOG.md`, generated from release notes, newest first (#8).
+- Pull-request template with the checklist CI already enforces (#9).
 - GitHub Discussions on, and issue templates that ask for `velo --version`,
   compositor and the last `rpm -K` / `dpkg -V` output.
-- `docs/installation.md` and `docs/privacy.md` (what Velo connects to, and when).
+- `docs/installation.md` and `docs/privacy.md` (what Velo connects to, and when) (#10).
 
 ## Deliberately not planned
 
@@ -79,7 +82,8 @@ on in every measurement.
   settings Chromium already provides.
 - **Windows before updates and signing.** A Windows build is a second full
   pipeline plus a code-signing certificate. An unsigned browser that cannot update
-  is worse than no Windows build.
+  is worse than no Windows build. It is tracked as #11, ordered after 1.1 and 1.2
+  on purpose.
 - **Removing Chromium protections for benchmark wins.** The plan is fewer
   services, not a weaker sandbox.
 - **Reorganising the repository for its own sake.** `scripts/`, `config/` and
