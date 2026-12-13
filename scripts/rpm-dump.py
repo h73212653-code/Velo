@@ -22,7 +22,7 @@ rpm wrote itself: the same checks pass over Fedora's own files, which is how the
 layout in mk-package.py was validated without an rpm on the machine.
 
 Usage:
-  scripts/rpm-dump.py dist/velo-1.0.0-1.x86_64.rpm
+  scripts/rpm-dump.py dist/velo_x86_64.rpm
   scripts/rpm-dump.py --all-tags some-package-rpm-wrote.rpm
 """
 

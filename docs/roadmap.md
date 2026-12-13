@@ -1,98 +1,136 @@
 # Roadmap
 
-Velo is one browser with a deliberately short list of features. This page says
-what the next releases are for, what "done" means for each item, and what is not
-planned — so a release can be checked against a promise instead of a mood.
+The order is deliberate: maintenance and release verification before
+distribution, distribution before performance claims, and Windows last. Nothing
+here is marked done until it is published in a release and the check that proves
+it runs.
 
-Nothing here is marked done until it is published in a release and the check that
-proves it runs in CI.
+Items link to the GitHub issue that tracks them. The current release is **1.0.0**,
+built locally from Brave `1.103.27` / Chromium `160.1.103.0`.
 
-Each open item is a GitHub issue, numbered where it appears below, so the plan and
-the work queue are the same list.
+## 1. Maintenance policy
 
-## Where 1.0.0 stands
+**Goal:** make the cost of one release visible and keep security fixes on a
+stated clock.
 
-| Area | State | Checked by |
-| :--- | :--- | :--- |
-| Engine | Brave 1.103.27 / Chromium 160.1.103.0, pinned in `config/brave-core.ref` | `scripts/check-patches.py --replay` |
-| Ad blocking | Shields with bundled EasyList, EasyPrivacy, uBlock and Brave Unbreak | `scripts/smoke-test.sh` (3/3 ad URLs blocked) |
-| Privacy | No telemetry, no wallet, no rewards, no ads, no AI, no news — compiled out | `scripts/apply-velo.py` patch set, audited in the release notes |
-| Profile | `~/.config/Velo/`, isolated from Brave and Chrome | first run, `userContent.css` reload |
-| Packages | AppImage, `.deb`, `.rpm` from one tree | dpkg/apt on Debian 12, rpm/dnf on Fedora 43, payload comparison |
-| Security | Chromium sandbox, `velo_sandbox` at 4755 | `dpkg -V`, `rpm -V` in CI |
-| Updates | **Manual.** No updater, no signing infrastructure | — |
-| Benchmarks | `scripts/bench-ram.sh` exists | **No published numbers yet** |
-| Platforms | Linux x86_64 only | — |
+- Policy, response targets (14 days for a stable security fix, 7 for an actively
+  exploited one) and the per-bump metrics: [maintenance.md](maintenance.md).
+- The log starts empty, because 1.0.0 is an initial release, not a bump:
+  [maintenance-log.md](maintenance-log.md).
+- State the update story in the README and `SECURITY.md`: written for 1.0.0
+  ([#5](https://github.com/h73212653-code/Velo/issues/5)); it now points at this
+  policy instead of promising an automatic channel.
 
-The two rows with a dash are the two biggest gaps, and they are the reason for
-release 1.1 and 1.2 below.
+**Done when:** the next base update has a filled log row, and the release notes
+say whether the target was met.
 
-## 1.1 — Make installing and verifying boring
+## 2. Build infrastructure
 
-**Goal:** a new user installs with one command, and the file they get can be
-checked without trusting a screenshot.
+**Goal:** a release always comes from a real build, on a machine that can hold it.
 
-- **Trim the locale payload** (#1). `locales/` is roughly 190 MB of the ~810 MB
-  installed tree. Ship the languages that a build declares in `config/locales`
-  (start with `en`, `es`, `pt_BR`, `fr`, `de`, `it`) and document that more can be
-  added. *Done when* `du -sh` on the staged tree shows the smaller size and the
-  smoke test still passes.
-- **Sign the artifacts** (#2). A detached signature (minisign or GPG) next to each
-  `.sha256`, with the public key in the repository and the verification command in
-  the README. *Done when* a fresh clone can verify a downloaded release with the
-  documented command.
-- **AUR `velo-bin`** (#3). The build machine is Arch; this is the shortest path to
-  `yay -S velo-bin`. *Done when* the PKGBUILD builds from a release asset in a
-  clean chroot (`makepkg --syncdeps` in a container).
-- **Flatpak** (#4). Gives a repository and updates managed by the runtime. *Done when*
-  `flatpak install` from a local remote runs the browser with Shields working.
-- **State the update promise** (#5). In the README: how a release happens, how often
-  the pin is expected to move, and what a user must do. *Done when* the README
-  says it and `SECURITY.md` links to it.
+- Separate hosted runners (PRs, scripts, fake packages) from the build machine
+  (`workflow_dispatch`, protected tags, no fork code). Documented in
+  [build.md](build.md#ci-and-runners) and [maintenance.md](maintenance.md#runners-and-untrusted-code).
+- The build workflow refuses to start with less than 80 GB free and names
+  `VELO_RUNNER` instead of dying on `ENOSPC`.
+- Fail CI when the package size or the runtime library count grows
+  ([#7](https://github.com/h73212653-code/Velo/issues/7)).
 
-## 1.2 — Prove the "light" claim
+**Done when:** a tag build on the documented runner produces the three formats
+and the job is green without manual retries.
 
-**Goal:** every performance claim is a number someone else can reproduce.
+## 3. Release verification
 
-- **Published benchmarks** (#6). Run `scripts/bench-ram.sh` on stated hardware against
-  Brave and Chromium, with versions, kernel, compositor and method recorded in
-  `docs/benchmarks.md`. *Done when* the table has real numbers and the README links
-  to it, with the sample-count and variance shown.
-- **Startup and idle CPU.** Same treatment: `--runs`, median, and the machine
-  named. *Done when* a reader can rerun the exact command.
-- **Regression guard** (#7). A CI job that fails if the packaged size or the number of
-  runtime libraries grows without the change saying so. *Done when* the check can
-  be broken on purpose and fails.
+**Goal:** test the files users download, not a stub.
 
-No protection is traded for a number. Site isolation, the sandbox and Shields stay
-on in every measurement.
+- [`verify-release.yml`](../.github/workflows/verify-release.yml) downloads the
+  published assets on `release: published` or by hand, verifies the checksums,
+  installs the `.deb` on Debian 12 and the `.rpm` on Fedora 43, runs `dpkg -V` /
+  `rpm -V`, validates the desktop entry, checks the sandbox helper, runs the
+  ad-block probe against the installed binary, and removes the package.
+- Sign the artifacts and document verification
+  ([#2](https://github.com/h73212653-code/Velo/issues/2)).
+- Generate `CHANGELOG.md` from the release notes
+  ([#8](https://github.com/h73212653-code/Velo/issues/8)).
 
-## 1.3 — Make contributing ordinary
+**Done when:** a release published from the tag turns `verify-release` green
+without a local run, and the signatures verify with a documented command.
 
-- `CHANGELOG.md`, generated from release notes, newest first (#8).
-- Pull-request template with the checklist CI already enforces (#9).
-- GitHub Discussions on, and issue templates that ask for `velo --version`,
-  compositor and the last `rpm -K` / `dpkg -V` output.
-- `docs/installation.md` and `docs/privacy.md` (what Velo connects to, and when) (#10).
+## 4. Distribution
+
+**Goal:** stop asking users to install files by hand.
+
+| Order | Channel | Why |
+| ---: | :--- | :--- |
+| 1 | AUR `velo-bin` ([#3](https://github.com/h73212653-code/Velo/issues/3)) | Uses the existing release assets; no repository to host. |
+| 2 | Flatpak ([#4](https://github.com/h73212653-code/Velo/issues/4)) | Updates managed by the runtime; needs the zypak sandbox decision. |
+| 3 | APT/DNF repositories | Only after signed metadata (`InRelease`, `repomd.xml`) can be maintained on a stable URL. |
+| 4 | Windows ([#11](https://github.com/h73212653-code/Velo/issues/11)) | A second pipeline, installer and code-signing certificate. After Linux is routine. |
+
+- Trim the locale payload ([#1](https://github.com/h73212653-code/Velo/issues/1)):
+  `locales/` is roughly 190 MB of the ~810 MB installed tree.
+- Give the AppImage a usable explanation when unprivileged user namespaces are
+  blocked ([#12](https://github.com/h73212653-code/Velo/issues/12)); it has no
+  setuid fallback by design.
+
+**Done when:** `apt upgrade`, `dnf upgrade`, `flatpak update` or `yay -Syu`
+installs a new Velo without visiting the release page, and the signature chain
+is documented.
+
+## 5. Performance
+
+**Goal:** replace adjectives with measurements.
+
+- Publish PSS, idle CPU, startup time, installed size, download size and process
+  count, with the method and raw samples
+  ([#6](https://github.com/h73212653-code/Velo/issues/6)).
+- Compare Velo against **Brave from the same `brave-core` pin**, with equivalent
+  Shields settings, and Chromium from the same upstream revision as an
+  independent reference. Firefox is an additional reference, not a same-engine
+  comparison.
+- Measure first, optimize second. Do not trade the sandbox or Shields for a
+  number.
+
+**Done when:** [benchmarks.md](benchmarks.md) contains real results, hardware and
+versions, and the README links to them without repeating a claim the page does
+not support.
+
+## 6. Documentation and contributions
+
+**Goal:** the README answers five questions in 60 seconds; the engineering lives
+in `docs/`.
+
+- README split into [installation](installation.md), [build](build.md),
+  [maintenance](maintenance.md), [sandbox](sandbox.md),
+  [privacy](privacy.md), [security](security.md),
+  [benchmarks](benchmarks.md) and [release gates](release-gates.md).
+- `docs/installation.md` and `docs/privacy.md` are written
+  ([#10](https://github.com/h73212653-code/Velo/issues/10)).
+- Pull-request template, Discussions, and an issue form that asks for version and
+  compositor ([#9](https://github.com/h73212653-code/Velo/issues/9)).
+
+**Done when:** a new contributor can open a correct PR without asking where the
+rules are, and an issue without the maintainer asking for the version twice.
+
+## 7. Windows
+
+**Goal:** only after Linux releases are routine.
+
+A Windows build is a second full pipeline plus code-signing certificate. An
+unsigned browser that cannot update is worse than no Windows build. Tracked as
+[#11](https://github.com/h73212653-code/Velo/issues/11), ordered after phases 1–3
+on purpose.
 
 ## Deliberately not planned
 
-- **A fork of the Chromium UI.** Themes, animations and a new tab page would each
-  be a patch that has to be re-earned on every Chromium bump. Velo uses the
-  settings Chromium already provides.
-- **Windows before updates and signing.** A Windows build is a second full
-  pipeline plus a code-signing certificate. An unsigned browser that cannot update
-  is worse than no Windows build. It is tracked as #11, ordered after 1.1 and 1.2
-  on purpose.
-- **Removing Chromium protections for benchmark wins.** The plan is fewer
-  services, not a weaker sandbox.
-- **Reorganising the repository for its own sake.** `scripts/`, `config/` and
-  `patches/` are wired into `apply-velo.py`, `check-patches.py` and CI; moving
-  them buys nothing a user can see.
+- **A Chromium UI fork.** Every UI patch is fragile and costs maintenance on each
+  base update. Velo keeps Chromium's interface and Brave's Shields.
+- **A Velo updater for Linux.** Package managers and Flatpak already do this.
+- **Windows before signing and updates.**
+- **Reorganising the repository for its own sake.** `scripts/`, `config/` and the
+  overlay layout stay where they are until a change earns its cost.
+- **Performance claims without measurements.** "Low memory" is a goal, not a
+  published number.
 
-## How an item gets closed
-
-1. The change lands on `main` with the test that proves it.
-2. CI runs that test on the package or binary that will be published.
-3. The release notes say what changed and how it was checked.
-4. Only then does this file move the row.
+Nothing here is marked done until it is published in a release and the check that
+proves it runs.

@@ -70,11 +70,11 @@ jobs:
 
       - name: Open it with dpkg-deb
         run: |
-          DEB=dist/velo_1.0.0_amd64.deb
+          DEB=dist/velo_amd64.deb
           dpkg-deb -I "${DEB}"
           dpkg-deb -f "${DEB}" Depends | grep -q 'libnss3'
           dpkg-deb -c "${DEB}" > data-listing.txt
-          for want in ./opt/velo/velo ./opt/velo/velo_sandbox ./opt/velo/velo-stub \
+          for want in ./opt/velo/velo ./opt/velo/chrome-sandbox ./opt/velo/velo-stub \
                       ./usr/bin/velo ./usr/share/applications/velo.desktop \
                       ./usr/share/metainfo/velo.appdata.xml \
                       ./usr/share/icons/hicolor/256x256/apps/velo.png; do
@@ -91,14 +91,14 @@ jobs:
       - name: Compare the payloads of the two containers
         # One line: a backslash continuation inside a YAML folded scalar leaves the
         # leading space of the next line in the argument, and the script then looks
-        # for " dist/velo-...rpm" and reports a missing file.
-        run: python3 scripts/compare-payloads.py dist/velo_1.0.0_amd64.deb $(ls dist/velo-*.rpm | head -1)
+        # for " dist/velo_x86_64.rpm" and reports a missing file.
+        run: python3 scripts/compare-payloads.py dist/velo_amd64.deb dist/velo_x86_64.rpm
 
       # Debian's own container images ship an apt.conf.d that turns Recommends off,
       # which is an image preference and not a statement about the package: turn them
       # back on so this step proves what a normal Debian desktop does with them.
       - name: Install it with apt
-        run: apt-get install -y -o APT::Install-Recommends=true "./dist/velo_1.0.0_amd64.deb"
+        run: apt-get install -y -o APT::Install-Recommends=true "./dist/velo_amd64.deb"
 
       - name: Check what dpkg installed
         run: |
@@ -106,7 +106,7 @@ jobs:
           dpkg -s velo | grep -q '^Status: install ok installed'
           dpkg -s velo | grep -q '^Depends: .*libnss3'
           test -z "$(dpkg -V velo)"
-          stat -c '%a %U' /opt/velo/velo_sandbox | grep -qx '4755 root'
+          stat -c '%a %U' /opt/velo/chrome-sandbox | grep -qx '4755 root'
           test "$(readlink /opt/velo/velo-stub)" = 'velo'
           test -x /opt/velo/velo
           test -f /opt/velo/velo-filter-lists/easylist.txt
@@ -168,7 +168,7 @@ jobs:
       # writer's own reader instead of as rpm refusing to open the file. --strict also
       # fails a tag rpm has no table entry for, which is a value nobody can read back.
       - name: Check the container with our own reader
-        run: python3 scripts/rpm-dump.py --strict "./$(ls dist/velo-*.rpm | head -1)"
+        run: python3 scripts/rpm-dump.py --strict dist/velo_x86_64.rpm
 
       # The referee is rpm itself, but the standard is not a list of expectations
       # written down here: it is the verdicts rpm gives the package this Fedora release
@@ -180,7 +180,7 @@ jobs:
       - name: Open it with rpm, and compare with Fedora's own package
         run: |
           set -o pipefail
-          RPM="./$(ls dist/velo-*.rpm | head -1)"
+          RPM=dist/velo_x86_64.rpm
           dnf -y install --setopt=cachedir=./reference --setopt=keepcache=True \
             --setopt=install_weak_deps=False hello
           REFERENCE="$(find ./reference -name 'hello-*.rpm' | head -1)"
@@ -215,11 +215,11 @@ jobs:
 
       - name: Read the metadata rpm recovered
         run: |
-          RPM="./$(ls dist/velo-*.rpm | head -1)"
+          RPM=dist/velo_x86_64.rpm
           rpm -qpi "${RPM}"
           rpm -qp --qf 'sha256=%{SHA256HEADER} sha1=%{SHA1HEADER} md5=%{=MB4:SIGMD5}\n' "${RPM}" || true
           rpm -qpl "${RPM}" > file-table.txt
-          for want in /opt/velo/velo /opt/velo/velo_sandbox /opt/velo/velo-stub \
+          for want in /opt/velo/velo /opt/velo/chrome-sandbox /opt/velo/velo-stub \
                       /usr/bin/velo /usr/share/applications/velo.desktop \
                       /usr/share/metainfo/velo.appdata.xml; do
             grep -qxF "${want}" file-table.txt || {
@@ -242,7 +242,7 @@ jobs:
       - name: Show the headers rpm found
         if: failure()
         run: |
-          RPM="./$(ls dist/velo-*.rpm | head -1)"
+          RPM=dist/velo_x86_64.rpm
           ls -l "${RPM}"
           head -c 32 "${RPM}" | od -An -tx1
           rpm -qp --info "${RPM}" || true
@@ -251,14 +251,14 @@ jobs:
           python3 scripts/rpm-dump.py "${RPM}" || true
 
       - name: Install it with dnf
-        run: dnf -y install "./$(ls dist/velo-*.rpm | head -1)"
+        run: dnf -y install ./dist/velo_x86_64.rpm
 
       - name: Check what rpm installed
         run: |
           set -x
           rpm -q velo
           test -z "$(rpm -V velo)"
-          stat -c '%a %U' /opt/velo/velo_sandbox | grep -qx '4755 root'
+          stat -c '%a %U' /opt/velo/chrome-sandbox | grep -qx '4755 root'
           test "$(readlink /opt/velo/velo-stub)" = 'velo'
           test -x /opt/velo/velo
           test -f /opt/velo/velo-filter-lists/easylist.txt

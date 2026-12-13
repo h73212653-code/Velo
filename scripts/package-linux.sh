@@ -4,11 +4,12 @@
 # The AppImage carries its own runtime; these two install the same runtime under
 # /opt/velo and put a small POSIX wrapper at /usr/bin/velo, so the browser
 # behaves identically whichever way it arrived. Everything the package needs is
-# derived here: the file list, the modes (including the setuid bit on
-# velo_sandbox), the desktop entry, the icons, the AppStream metainfo and the
-# license files. scripts/mk-package.py then writes both container formats using
-# nothing but the Python standard library, because the machine that builds the
-# release is usually an Arch box with neither dpkg nor rpm installed.
+# derived here: the file list, the modes (including the setuid bit on the
+# sandbox helper, installed as chrome-sandbox), the desktop entry, the icons, the
+# AppStream metainfo and the license files. scripts/mk-package.py then writes
+# both container formats using nothing but the Python standard library, because
+# the machine that builds the release is usually an Arch box with neither dpkg
+# nor rpm installed.
 #
 # Usage:
 #   scripts/package-linux.sh                 # both formats, from a real build
@@ -122,7 +123,7 @@ mkdir -p "${PKGROOT}/opt/velo" \
 if [ "${FAKE}" = 1 ]; then
   echo "[info] --fake: staging a stub runtime (packaging check, not a browser)"
   printf '#!/bin/sh\necho "Velo %s (packaging stub)"\n' "${VERSION}" > "${PKGROOT}/opt/velo/velo"
-  printf 'sandbox helper\n' > "${PKGROOT}/opt/velo/velo_sandbox"
+  printf 'sandbox helper\n' > "${PKGROOT}/opt/velo/chrome-sandbox"
   printf 'crashpad handler\n' > "${PKGROOT}/opt/velo/chrome_crashpad_handler"
   printf 'resource bundle\n' > "${PKGROOT}/opt/velo/velo_100_percent.pak"
   mkdir -p "${PKGROOT}/opt/velo/locales" "${PKGROOT}/opt/velo/velo-filter-lists"
@@ -137,15 +138,22 @@ if [ "${FAKE}" = 1 ]; then
 else
   echo "[info] Staging the Velo runtime into ${PKGROOT}/opt/velo..."
   cp -a "${OUT_DIR}/velo" "${PKGROOT}/opt/velo/velo"
-  # The setuid sandbox helper and the crashpad handler are looked up by these
-  # exact names, next to the binary.
-  for helper in velo_sandbox chrome_crashpad_handler; do
-    if [ -f "${OUT_DIR}/${helper}" ]; then
-      cp -a "${OUT_DIR}/${helper}" "${PKGROOT}/opt/velo/${helper}"
-    else
-      echo "[warn] ${helper} is missing from the build output" >&2
-    fi
-  done
+  # The crashpad handler is looked up by this exact name, next to the binary.
+  if [ -f "${OUT_DIR}/chrome_crashpad_handler" ]; then
+    cp -a "${OUT_DIR}/chrome_crashpad_handler" "${PKGROOT}/opt/velo/chrome_crashpad_handler"
+  else
+    echo "[warn] chrome_crashpad_handler is missing from the build output" >&2
+  fi
+  # Chromium looks for the setuid helper as "chrome-sandbox" in the directory of
+  # the executable. Velo's build calls its copy "velo_sandbox" (so two browsers
+  # cannot overwrite each other's helper), so install it under the name Chromium
+  # actually opens. Without this, the helper is dead weight and systems that
+  # disable unprivileged user namespaces cannot start the browser at all.
+  if [ -f "${OUT_DIR}/velo_sandbox" ]; then
+    cp -a "${OUT_DIR}/velo_sandbox" "${PKGROOT}/opt/velo/chrome-sandbox"
+  else
+    echo "[warn] velo_sandbox is missing from the build output" >&2
+  fi
   find "${OUT_DIR}" -maxdepth 1 -type f \( -name '*.pak' -o -name '*.bin' -o -name '*.dat' \) \
     -exec cp -a -t "${PKGROOT}/opt/velo/" {} +
   find "${OUT_DIR}" -maxdepth 1 -type f -name 'lib*.so*' -exec cp -a -t "${PKGROOT}/opt/velo/" {} +
@@ -179,7 +187,7 @@ find "${PKGROOT}" -type f -exec chmod 644 {} +
 chmod 755 "${PKGROOT}/opt/velo/velo" "${PKGROOT}/opt/velo/chrome_crashpad_handler" 2>/dev/null || true
 if [ "${STRIP}" = 1 ] && command -v strip >/dev/null 2>&1; then
   echo "[info] Stripping debug symbols..."
-  for binary in velo velo_sandbox chrome_crashpad_handler; do
+  for binary in velo chrome-sandbox chrome_crashpad_handler; do
     if [ -f "${PKGROOT}/opt/velo/${binary}" ]; then
       strip --strip-unneeded "${PKGROOT}/opt/velo/${binary}" 2>/dev/null || true
     fi
@@ -187,8 +195,8 @@ if [ "${STRIP}" = 1 ] && command -v strip >/dev/null 2>&1; then
 fi
 # 4755, not 6755: strip rewrites the file, and a sandbox helper that is not
 # setuid root makes the browser refuse to start unprivileged.
-if [ -f "${PKGROOT}/opt/velo/velo_sandbox" ]; then
-  chmod 4755 "${PKGROOT}/opt/velo/velo_sandbox"
+if [ -f "${PKGROOT}/opt/velo/chrome-sandbox" ]; then
+  chmod 4755 "${PKGROOT}/opt/velo/chrome-sandbox"
 fi
 
 # ------------------------------------------------------------------ wrapper
@@ -216,7 +224,7 @@ Version=1.0
 Type=Application
 Name=Velo
 GenericName=Web Browser
-Comment=Ultralight browser with Brave Shields and low memory usage
+Comment=Minimal browser with Brave Shields
 Exec=/usr/bin/velo %U
 TryExec=/usr/bin/velo
 Terminal=false
@@ -345,8 +353,11 @@ if command -v desktop-file-validate >/dev/null 2>&1; then
   desktop-file-validate "${PKGROOT}/usr/share/applications/velo.desktop"
 fi
 
-DEB_OUT="${DIST_DIR}/velo_${VERSION}_${DEB_ARCH}.deb"
-RPM_OUT="${DIST_DIR}/velo-${VERSION}-${RELEASE}.${ARCH}.rpm"
+# Stable asset names. The version lives in the package metadata and in the
+# release tag, not in the file name: /releases/latest/download/velo_amd64.deb
+# has to keep working after every release.
+DEB_OUT="${DIST_DIR}/velo_${DEB_ARCH}.deb"
+RPM_OUT="${DIST_DIR}/velo_${ARCH}.rpm"
 
 if [ "${WANT_DEB}" = 1 ]; then
   echo "[info] Writing ${DEB_OUT}..."

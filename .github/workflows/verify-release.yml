@@ -1,0 +1,149 @@
+name: Verify released assets
+
+# Install the files users actually download, not a fake package built from the
+# same commit. This workflow has no build step and no publishing secrets: it
+# downloads the assets of a published release, checks the checksums, installs
+# them with the distribution's own tools, runs the browser and removes it again.
+#
+# It runs when a release is published, and by hand:
+#   gh workflow run verify-release.yml -f tag=v1.0.0
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to verify. Leave empty for the latest release."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-release-${{ github.event.release.tag_name || github.event.inputs.tag || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: Resolve the release tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - id: tag
+        env:
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG:-${EVENT_TAG:-}}"
+          if [ -z "${tag}" ]; then
+            tag="$(curl -fsSL "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/latest" \
+              | python3 -c 'import json, sys; print(json.load(sys.stdin)["tag_name"])')"
+          fi
+          case "${tag}" in
+            v*) ;;
+            *) echo "::error::expected a release tag such as v1.0.0, got '${tag}'"; exit 1 ;;
+          esac
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+          echo "[info] verifying ${tag}"
+
+  verify:
+    name: ${{ matrix.name }}
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: .deb on Debian 12
+            image: debian:12
+            asset: velo_amd64.deb
+            setup: |
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                git curl ca-certificates python3 desktop-file-utils
+            install: |
+              apt-get install -y -o APT::Install-Recommends=true ./velo_amd64.deb
+            verify: |
+              dpkg -s velo | grep -q '^Status: install ok installed'
+              test -z "$(dpkg -V velo)"
+              dpkg-deb --info velo_amd64.deb
+              desktop-file-validate /usr/share/applications/velo.desktop
+              test -f /usr/share/doc/velo/copyright
+            remove: |
+              dpkg -r velo
+          - name: .rpm on Fedora 43
+            image: fedora:43
+            asset: velo_x86_64.rpm
+            setup: |
+              dnf -y install git curl ca-certificates python3 desktop-file-utils
+            install: |
+              dnf -y install ./velo_x86_64.rpm
+            verify: |
+              rpm -q velo
+              test -z "$(rpm -V velo)"
+              rpm -qpi velo_x86_64.rpm
+              desktop-file-validate /usr/share/applications/velo.desktop
+              test -f /usr/share/licenses/velo/LICENSE
+            remove: |
+              dnf -y remove velo
+
+    container:
+      image: ${{ matrix.image }}
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Install git, curl and the desktop entry checker
+        run: ${{ matrix.setup }}
+
+      - name: Check out the same tag the assets came from
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.tag }}
+          fetch-depth: 1
+
+      - name: Download the published asset and its checksum
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+          ASSET: ${{ matrix.asset }}
+        run: |
+          set -euo pipefail
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+          curl -fLO "${base}/${ASSET}"
+          curl -fLO "${base}/${ASSET}.sha256"
+          sha256sum -c "${ASSET}.sha256"
+          ls -l "${ASSET}"
+
+      - name: Install it with the distribution's own tools
+        run: ${{ matrix.install }}
+
+      - name: Verify the installed files
+        run: ${{ matrix.verify }}
+
+      - name: Check the sandbox helper and the version
+        run: |
+          set -euo pipefail
+          stat -c '%a %U:%G' /opt/velo/chrome-sandbox | grep -qx '4755 root:root'
+          /usr/bin/velo --version
+          test -x /usr/bin/velo
+
+      # The ad-block probe is about the filter lists, not the sandbox: the
+      # container is root, so the wrapper deliberately passes --no-sandbox and
+      # the browser can start. The helper above is checked statically.
+      - name: Probe ad blocking with the installed browser
+        run: ./scripts/smoke-test.sh /usr/bin/velo
+
+      - name: Remove it and check that it is gone
+        run: |
+          set -euo pipefail
+          ${{ matrix.remove }}
+          test ! -e /usr/bin/velo
+          test ! -e /usr/share/applications/velo.desktop
+          test ! -e /opt/velo/velo

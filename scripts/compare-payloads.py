@@ -12,8 +12,8 @@ The manifest is compared straight out of the archives rather than out of extract
 trees, because bsdtar running as an ordinary user drops the setuid bit when it
 extracts: the bit has to be checked where it is recorded.
 
-Usage: compare-payloads.py [deb rpm]   (default: dist/velo_*_amd64.deb and
-                                          dist/velo-*.x86_64.rpm of this checkout)
+Usage: compare-payloads.py [deb rpm]   (default: dist/velo_amd64.deb and
+                                          dist/velo_x86_64.rpm of this checkout)
 """
 
 import gzip
@@ -34,7 +34,7 @@ WORK = pathlib.Path("/tmp/opencode/payload-compare") if pathlib.Path("/tmp/openc
     else ROOT / "dist" / "payload-compare"
 DECOMPRESSORS = {"gzip": gzip.decompress, "xz": lzma.decompress}
 MUST_BE_PRESENT = (
-    "opt/velo/velo", "opt/velo/velo_sandbox", "usr/bin/velo",
+    "opt/velo/velo", "opt/velo/chrome-sandbox", "usr/bin/velo",
     "usr/share/applications/velo.desktop", "usr/share/metainfo/velo.appdata.xml",
     "usr/share/doc/velo/copyright", "usr/share/licenses/velo/LICENSE",
     "opt/velo/velo-filter-lists/easylist.txt",
@@ -114,8 +114,10 @@ def rpm_payload(path: pathlib.Path) -> bytes:
 
 
 def main() -> int:
-    args = sys.argv[1:] or [str(found) for pattern in ("velo_*_amd64.deb", "velo-*.x86_64.rpm")
-                            for found in sorted((ROOT / "dist").glob(pattern))]
+    args = sys.argv[1:]
+    if not args:
+        defaults = [ROOT / "dist" / "velo_amd64.deb", ROOT / "dist" / "velo_x86_64.rpm"]
+        args = [str(path) for path in defaults if path.exists()]
     if len(args) < 2:
         raise SystemExit("usage: compare-payloads.py [deb rpm]")
     deb, rpm = (pathlib.Path(a) for a in args[:2])
@@ -146,9 +148,9 @@ def main() -> int:
                 print(f"[fail] the .{container} carries no {want}")
                 return 1
     sandbox = [m[2] for m in payload_left + payload_right
-               if m[0].endswith("/velo_sandbox") and m[1] == "f"]
+               if m[0].endswith("/chrome-sandbox") and m[1] == "f"]
     if sandbox != ["4755", "4755"]:
-        print(f"[fail] /opt/velo/velo_sandbox modes {sandbox}, want 4755 in both containers")
+        print(f"[fail] /opt/velo/chrome-sandbox modes {sandbox}, want 4755 in both containers")
         return 1
     if missing_deb or mode_clash:
         for path in missing_deb[:20]:

@@ -117,9 +117,9 @@ jobs:
       # package" without ever mentioning what it expected.
       - name: Read the packages back
         run: |
-          python3 scripts/rpm-dump.py --strict "$(ls dist/velo-*.rpm | head -1)"
+          python3 scripts/rpm-dump.py --strict "$(ls dist/velo_*.rpm | head -1)"
           if command -v dpkg-deb >/dev/null 2>&1; then
-            dpkg-deb --info "$(ls dist/velo_*_amd64.deb | head -1)" > /dev/null
+            dpkg-deb --info "$(ls dist/velo_*.deb | head -1)" > /dev/null
             echo "[ok] dpkg-deb reads the .deb too"
           fi
 
@@ -129,7 +129,7 @@ jobs:
             echo "[skip] not a Debian-based runner: the .deb is built and released anyway"
             exit 0
           fi
-          sudo apt-get install -y "./$(ls dist/velo_*_amd64.deb | head -1)"
+          sudo apt-get install -y "./$(ls dist/velo_*.deb | head -1)"
           ./scripts/smoke-test.sh /usr/bin/velo
           sudo dpkg -r velo
 
@@ -140,24 +140,24 @@ jobs:
           path: |
             dist/Velo-x86_64.AppImage
             dist/Velo-x86_64.AppImage.sha256
-            dist/velo_*_amd64.deb
-            dist/velo_*_amd64.deb.sha256
-            dist/velo-*.x86_64.rpm
-            dist/velo-*.x86_64.rpm.sha256
+            dist/velo_*.deb
+            dist/velo_*.deb.sha256
+            dist/velo_*.rpm
+            dist/velo_*.rpm.sha256
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           # A release re-run replaces the artifacts of the run before it instead of
-          # failing because velo-1.0.0-1.x86_64.rpm is already there, and a pattern
+          # failing because velo_x86_64.rpm is already there, and a pattern
           # that matches nothing is an error rather than a release with no files.
           overwrite: true
           fail_on_unmatched_files: true
           files: |
             dist/Velo-x86_64.AppImage
             dist/Velo-x86_64.AppImage.sha256
-            dist/velo_*_amd64.deb
-            dist/velo_*_amd64.deb.sha256
-            dist/velo-*.x86_64.rpm
-            dist/velo-*.x86_64.rpm.sha256
+            dist/velo_*.deb
+            dist/velo_*.deb.sha256
+            dist/velo_*.rpm
+            dist/velo_*.rpm.sha256

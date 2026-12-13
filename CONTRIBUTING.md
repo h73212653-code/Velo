@@ -25,7 +25,7 @@ before opening a pull request.
 
 ## Building and testing
 
-See the [README](README.md#build-from-source). In short:
+See the [build guide](docs/build.md). In short:
 
 ```bash
 ./scripts/init.sh

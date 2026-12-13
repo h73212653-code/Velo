@@ -50,6 +50,37 @@ For every browser and every run:
 Then it takes the **median** of the runs. Raw samples are written to a TSV file
 (`--out samples.tsv`) so you can inspect variance.
 
+## What to compare
+
+The comparison has to be between the same engine revision and the same
+protection settings, or the result measures version drift instead of Velo.
+
+| Reference | Why |
+| :--- | :--- |
+| **Velo** from the pinned `brave-core` commit | The build being measured. |
+| **Brave** `1.103.27` (the same pin) | Same engine and Shields, different product surface. A newer Brave would measure a different Chromium. |
+| **Chromium** from the same upstream revision | An independent reference without Shields. Do not present it as an equivalent configuration: it does not block the same requests. |
+| **Firefox** (optional) | A useful second engine, not a same-engine comparison. |
+
+Record Shields state for every run. "Velo with Shields" against "Chromium
+without a blocker" is two variables, not one.
+
+## Metrics to publish
+
+| Metric | How |
+| :--- | :--- |
+| PSS | `scripts/bench-ram.sh` (median of 3–5 runs, raw samples kept). |
+| Processes | The same script prints the process count. |
+| Idle CPU | Sample `%CPU` after the settle time, same interval for every browser. |
+| Startup | Wall-clock time from launch to a fixed page being ready; same page, same profile state. |
+| Installed size | `du -sh` on the install tree or the package's installed size. |
+| Download size | `ls -l` on the exact asset a user downloads, not the uncompressed tree. |
+
+The script currently automates PSS and the process count. CPU, startup and
+download size are recorded by hand in the results table until they are scripted;
+issue [#6](https://github.com/h73212653-code/Velo/issues/6) tracks the published
+set. Measure first, optimize second.
+
 ## Fair comparison checklist
 
 - Same machine, same session, same power profile. Laptop on battery ≠ plugged in.

@@ -27,7 +27,10 @@ mkdir -p "${APPDIR}/usr/bin" "${APPDIR}/usr/share/icons/hicolor/256x256/apps"
 
 echo "[info] Copying Velo runtime files into ${APPDIR}..."
 cp -a "${OUT_DIR}/velo" "${APPDIR}/usr/bin/velo"
-[ -f "${OUT_DIR}/velo_sandbox" ] && cp -a "${OUT_DIR}/velo_sandbox" "${APPDIR}/usr/bin/velo_sandbox"
+# No SUID helper here on purpose. A mounted AppImage cannot honour the setuid
+# bit, so Chromium falls back to unprivileged user namespaces; shipping a helper
+# that cannot gain root would only make the failure look like a packaging bug.
+# The .deb and .rpm install chrome-sandbox setuid root next to the binary.
 # crashpad is looked up by its upstream name next to the binary
 cp -a "${OUT_DIR}/chrome_crashpad_handler" "${APPDIR}/usr/bin/chrome_crashpad_handler"
 cp -a "${OUT_DIR}/"*.pak "${OUT_DIR}/"*.bin "${OUT_DIR}/"*.dat "${APPDIR}/usr/bin/" 2>/dev/null || true
@@ -57,7 +60,6 @@ fi
 if command -v strip >/dev/null 2>&1; then
   echo "[info] Stripping debug symbols from AppDir binaries..."
   strip --strip-unneeded "${APPDIR}/usr/bin/velo" || true
-  [ -f "${APPDIR}/usr/bin/velo_sandbox" ] && strip --strip-unneeded "${APPDIR}/usr/bin/velo_sandbox" || true
   [ -f "${APPDIR}/usr/bin/chrome_crashpad_handler" ] &&
     strip --strip-unneeded "${APPDIR}/usr/bin/chrome_crashpad_handler" || true
 fi
@@ -71,7 +73,7 @@ cat > "${APPDIR}/velo.desktop" <<'EOF'
 Version=1.0
 Name=Velo
 GenericName=Web Browser
-Comment=Navegador web ultraligero con Brave Shields y bajo consumo de memoria
+Comment=Navegador web minimalista con Brave Shields
 Exec=velo %U
 Terminal=false
 Type=Application

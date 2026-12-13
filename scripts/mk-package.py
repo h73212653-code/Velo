@@ -9,7 +9,7 @@ by hand, so this script does exactly that:
   .rpm  the legacy lead, a signature header, the main header and an xz cpio payload
 
 Nothing about the payload is guessed: the file list, modes (including the setuid
-bit on velo_sandbox), sizes and SHA-256 digests come from the staged tree, and the
+bit on chrome-sandbox), sizes and SHA-256 digests come from the staged tree, and the
 dependency lists come from config/runtime-libs, which CI compares with the real
 DT_NEEDED of the built binary.
 
@@ -25,8 +25,8 @@ rpm would reject is caught by a reader written for this repo, on this machine, a
 rpm's own error message ("not an rpm package") is never the first you hear of it.
 
 Usage:
-  scripts/mk-package.py --format deb --root dist/pkgroot --out dist/velo_1.0.0_amd64.deb
-  scripts/mk-package.py --format rpm --root dist/pkgroot --out dist/velo-1.0.0-1.x86_64.rpm
+  scripts/mk-package.py --format deb --root dist/pkgroot --out dist/velo_amd64.deb
+  scripts/mk-package.py --format rpm --root dist/pkgroot --out dist/velo_x86_64.rpm
 
 Set SOURCE_DATE_EPOCH for byte-for-byte reproducible packages.
 """
@@ -136,11 +136,11 @@ POSTINST = """\
 # never fail an installation over a missing cache tool.
 set -e
 
-if [ -f /opt/velo/velo_sandbox ]; then
+if [ -f /opt/velo/chrome-sandbox ]; then
     # The SUID sandbox helper has to stay setuid root, or unprivileged
     # rendering is refused and the browser will not start.
-    chown root:root /opt/velo/velo_sandbox 2>/dev/null || true
-    chmod 4755 /opt/velo/velo_sandbox 2>/dev/null || true
+    chown root:root /opt/velo/chrome-sandbox 2>/dev/null || true
+    chmod 4755 /opt/velo/chrome-sandbox 2>/dev/null || true
 fi
 
 if command -v update-desktop-database >/dev/null 2>&1; then

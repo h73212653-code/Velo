@@ -24,7 +24,7 @@ if [ -z "${BROWSER}" ]; then
 fi
 [ -e "${BROWSER}" ] || { echo "[error] no browser at ${BROWSER}" >&2; exit 1; }
 
-WORK="$(mktemp -d /tmp/opencode/velo-smoke.XXXXXX)"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/velo-smoke.XXXXXX")"
 trap 'kill ${SERVER_PID:-0} ${BROWSER_PID:-0} 2>/dev/null || true; rm -rf "${WORK}"' EXIT
 
 echo "[info] browser: ${BROWSER}"
