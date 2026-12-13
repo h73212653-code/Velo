@@ -89,8 +89,10 @@ jobs:
       # This is that sentence, executed: every path, type, mode, owner, size and file
       # digest in the .deb's data archive has to appear in the .rpm's payload.
       - name: Compare the payloads of the two containers
-        run: python3 scripts/compare-payloads.py dist/velo_1.0.0_amd64.deb \
-               "$(ls dist/velo-*.rpm | head -1)"
+        # One line: a backslash continuation inside a YAML folded scalar leaves the
+        # leading space of the next line in the argument, and the script then looks
+        # for " dist/velo-...rpm" and reports a missing file.
+        run: python3 scripts/compare-payloads.py dist/velo_1.0.0_amd64.deb $(ls dist/velo-*.rpm | head -1)
 
       # Debian's own container images ship an apt.conf.d that turns Recommends off,
       # which is an image preference and not a statement about the package: turn them
