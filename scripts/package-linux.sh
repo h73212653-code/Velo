@@ -292,17 +292,30 @@ cat > "${PKGROOT}/usr/share/metainfo/velo.appdata.xml" <<EOF
 EOF
 chmod 644 "${PKGROOT}/usr/share/metainfo/velo.appdata.xml"
 
-# Licenses. Debian takes /usr/share/doc/velo/copyright from the control archive
-# (mk-package.py writes it there), so the data tree only needs the license files
-# that RPM's filesystem convention looks for.
+# Licences, in the two places the two distributions look. RPM wants the licence
+# files under /usr/share/licenses/velo. Debian policy 12.5 wants the licence inside
+# the package at /usr/share/doc/velo/copyright, and the control archive's copyright
+# member is not it: dpkg keeps that in its own metadata and never writes it to the
+# filesystem, so the file has to be part of the payload (mk-package.py still writes
+# the control member too, because apt and dnf read their metadata from there). RPM
+# carries the doc file as well, which costs a text file and keeps the two containers
+# carrying the same set of files.
+mkdir -p "${PKGROOT}/usr/share/doc/velo"
 cp -f "${ROOT_DIR}/LICENSE" "${PKGROOT}/usr/share/licenses/velo/LICENSE"
 if [ -f "${ROOT_DIR}/NOTICE" ]; then
   cp -f "${ROOT_DIR}/NOTICE" "${PKGROOT}/usr/share/licenses/velo/NOTICE"
 fi
 chmod 644 "${PKGROOT}"/usr/share/licenses/velo/*
+{
+  printf 'Velo %s is distributed under the Mozilla Public License 2.0.\n' "${VERSION}"
+  printf 'Its sources are Chromium and brave-core; see https://github.com/h73212653-code/Velo.\n\n'
+  cat "${ROOT_DIR}/LICENSE"
+  if [ -f "${ROOT_DIR}/NOTICE" ]; then printf '\n'; cat "${ROOT_DIR}/NOTICE"; fi
+} > "${PKGROOT}/usr/share/doc/velo/copyright"
+chmod 644 "${PKGROOT}/usr/share/doc/velo/copyright"
 # rpm and dpkg both create parent directories that belong to other packages, so
 # only the directories Velo owns are staged: the rest is created on install.
-chmod 755 "${PKGROOT}/usr/share/licenses/velo"
+chmod 755 "${PKGROOT}/usr/share/licenses/velo" "${PKGROOT}/usr/share/doc/velo"
 
 # ------------------------------------------------------------------- packages
 if ! command -v xz >/dev/null 2>&1 && [ "${VELO_PKG_COMPRESSION:-xz}" = "xz" ]; then
