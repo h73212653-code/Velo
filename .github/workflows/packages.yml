@@ -155,7 +155,11 @@ jobs:
         run: |
           RPM="./$(ls dist/velo-*.rpm | head -1)"
           rpm -qpi "${RPM}"
-          rpm -K --nosignature "${RPM}"
+          # -v because a bare -K only prints "DIGESTS NOT OK" and never says which
+          # digest it disputed, and the tag values rpm itself recovered from the
+          # signature header are the other half of that answer.
+          rpm -K -v --nosignature "${RPM}"
+          rpm -qp --qf 'sha256=%{SHA256HEADER} sha1=%{SHA1HEADER} md5=%{=MB4:SIGMD5}\n' "${RPM}" || true
           rpm -qpl "${RPM}" > file-table.txt
           for want in /opt/velo/velo /opt/velo/velo_sandbox /opt/velo/velo-stub \
                       /usr/bin/velo /usr/share/applications/velo.desktop \
