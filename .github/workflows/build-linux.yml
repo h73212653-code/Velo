@@ -88,6 +88,19 @@ jobs:
       # browser: that is the path a Debian or Ubuntu user takes, and it is the
       # only way to see a packaging mistake before someone else does. Skipped on
       # a runner that is not Debian-based (an Arch box can build Velo just fine).
+      # Both containers come from scripts/mk-package.py rather than from dpkg or rpm,
+      # so they are read back before anybody else has to. The rpm one is the case that
+      # has bitten us: rpm finds the main header by the two lengths the signature header
+      # declares, so a region one byte the wrong length is a file rpm calls "not an rpm
+      # package" without ever mentioning what it expected.
+      - name: Read the packages back
+        run: |
+          python3 scripts/rpm-dump.py "$(ls dist/velo-*.rpm | head -1)"
+          if command -v dpkg-deb >/dev/null 2>&1; then
+            dpkg-deb --info "$(ls dist/velo_*_amd64.deb | head -1)" > /dev/null
+            echo "[ok] dpkg-deb reads the .deb too"
+          fi
+
       - name: Install the .deb and smoke test it
         run: |
           if ! command -v apt-get >/dev/null 2>&1; then

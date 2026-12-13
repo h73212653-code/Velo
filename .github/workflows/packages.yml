@@ -17,6 +17,7 @@ on:
   push:
     paths:
       - "scripts/mk-package.py"
+      - "scripts/rpm-dump.py"
       - "scripts/package-linux.sh"
       - "config/runtime-libs"
       - "config/velo.version"
@@ -26,6 +27,7 @@ on:
   pull_request:
     paths:
       - "scripts/mk-package.py"
+      - "scripts/rpm-dump.py"
       - "scripts/package-linux.sh"
       - "config/runtime-libs"
       - "config/velo.version"
@@ -142,6 +144,13 @@ jobs:
           chmod +x scripts/package-linux.sh
           ./scripts/package-linux.sh --fake --rpm
 
+      # scripts/rpm-dump.py walks the file the way rpm's lib/hdrblob.c does, so it
+      # fails on the same packages rpm fails on and says which count, offset or digest
+      # disagrees. Running it first means a format mistake shows up as a line from the
+      # writer's own reader instead of as rpm refusing to open the file.
+      - name: Check the container with our own reader
+        run: python3 scripts/rpm-dump.py "./$(ls dist/velo-*.rpm | head -1)"
+
       - name: Open it with rpm
         run: |
           RPM="./$(ls dist/velo-*.rpm | head -1)"
@@ -161,6 +170,21 @@ jobs:
           rpm2cpio "${RPM}" | cpio -t > payload-list.txt
           test "$(wc -l < payload-list.txt)" -eq "$(wc -l < file-table.txt)"
           grep -qF './opt/velo/velo' payload-list.txt
+
+      # The container format is written by hand, so when rpm disagrees the useful
+      # artefact is what rpm actually found: every tag it parsed, including the
+      # signature header it reads before the main one. Printed on failure only, and
+      # never allowed to fail the job on its own.
+      - name: Show the headers rpm found
+        if: failure()
+        run: |
+          RPM="./$(ls dist/velo-*.rpm | head -1)"
+          ls -l "${RPM}"
+          head -c 32 "${RPM}" | od -An -tx1
+          rpm -qp --info "${RPM}" || true
+          rpm -qp --qf '%{\*}\n' "${RPM}" || true
+          echo "our own read of the container:"
+          python3 scripts/rpm-dump.py "${RPM}" || true
 
       - name: Install it with dnf
         run: dnf -y install "./$(ls dist/velo-*.rpm | head -1)"

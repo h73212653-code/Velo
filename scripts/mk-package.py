@@ -6,7 +6,7 @@ box with neither dpkg nor rpm installed. Both formats are simple enough to write
 by hand, so this script does exactly that:
 
   .deb  an "ar" archive of debian-binary + control.tar.xz + data.tar.xz
-  .rpm  the legacy lead, one RPM header region, an xz-compressed cpio payload
+  .rpm  the legacy lead, a signature header, the main header and an xz cpio payload
 
 Nothing about the payload is guessed: the file list, modes (including the setuid
 bit on velo_sandbox), sizes and SHA-256 digests come from the staged tree, and the
@@ -17,6 +17,12 @@ CI is what proves the output is correct, using the real tools:
 
   dpkg-deb -I/-c, dpkg -i, dpkg -V, dpkg -r        Debian and Ubuntu
   rpm -qp, rpm2cpio | cpio -t, dnf install, rpm -V Fedora
+
+Before any of that, scripts/rpm-dump.py reads the .rpm back with the same rules
+rpm's lib/hdrblob.c uses - region lengths, the region tag at both ends of every
+region, tag alignment, and the digests against the bytes - so a container that
+rpm would reject is caught by a reader written for this repo, on this machine, and
+rpm's own error message ("not an rpm package") is never the first you hear of it.
 
 Usage:
   scripts/mk-package.py --format deb --root dist/pkgroot --out dist/velo_1.0.0_amd64.deb
@@ -187,7 +193,18 @@ XZ_PRESET = int(os.environ.get("VELO_PKG_XZ_PRESET", "6"))
     RPM_I18NSTRING,
 ) = range(10)
 
+# rpm's region trailer is one entryInfo wide: the magic, the two counts and the
+# region tag number, stored as BIN data at the end of the region's data.
+REGION_COUNT = 16
+
 TAGS = {
+    # rpm's two region names, and the trap in them: RPMTAG_HEADERSIGNATURES is 62 and
+    # RPMTAG_HEADERIMMUTABLE is 63, and a region's own tag is what tells a signature
+    # region (rpm reads it first, allows 32 tags in it) from a header region. rpm 6
+    # will read our main header as a signature header - and reject it for having too
+    # many tags - unless a region named 62 sits in front of it.
+    "HEADERSIGNATURES": 62,
+    "HEADERIMMUTABLE": 63,
     "HEADERI18NTABLE": 100,
     "NAME": 1000,
     "VERSION": 1001,
@@ -234,10 +251,20 @@ TAGS = {
     "DIRNAMES": 1118,
     "PAYLOADFORMAT": 1124,
     "PAYLOADCOMPRESSOR": 1125,
+    "PAYLOADDIGEST": 5092,
+    "PAYLOADDIGESTALGO": 5093,
     "FILEDIGESTALGO": 5011,
     "RECOMMENDNAME": 5046,
     "RECOMMENDVERSION": 5047,
     "RECOMMENDFLAGS": 5048,
+    # Signature header. rpm reads this region before the main header and limits it
+    # to 32 tags, so it has to exist even when nobody signed anything.
+    "SIGSIZE": 1000,
+    "SIGMD5": 1004,
+    "SIGARCHIVESIZE": 1007,
+    "SIGRESERVE": 1008,
+    "SIGSHA1": 1013,
+    "SIGSHA256": 1017,
 }
 
 DIGEST_SHA256 = 8
@@ -655,7 +682,7 @@ def rpm_file_tables(entries: list[Entry]) -> dict[str, list]:
     return tables
 
 
-def rpm_tags(entries: list[Entry], meta: dict, archivesize: int) -> list[tuple[int, int, object]]:
+def rpm_tags(entries: list[Entry], meta: dict, payload_digest: str) -> list[tuple[int, int, object]]:
     tables = rpm_file_tables(entries)
     nvr = f"{meta['version']}-{meta['release']}"
 
@@ -728,7 +755,16 @@ def rpm_tags(entries: list[Entry], meta: dict, archivesize: int) -> list[tuple[i
         (TAGS["FILEDEVICES"], RPM_INT32, column("filedevices")),
         (TAGS["FILEINODES"], RPM_INT32, column("fileinodes")),
         (TAGS["FILEDIGESTALGO"], RPM_INT32, DIGEST_SHA256),
-        (TAGS["ARCHIVESIZE"], RPM_INT32, archivesize),
+        # What the payload is, not how big the uncompressed archive is: rpm records
+        # the uncompressed size only in the signature header (tag 1007 there,
+        # ARCHIVESIZE after rpm migrates the legacy signature tags into the header),
+        # and it refuses a package that carries the same size in both, because the
+        # migration would then have two answers for one question. The digest here
+        # covers the compressed bytes as they sit in the file, which is what a reader
+        # has before it decompresses anything: rpm 4.15 - 4.19 packages from Fedora
+        # and the ones in rpm's own testsuite all store it that way.
+        (TAGS["PAYLOADDIGEST"], RPM_STRING_ARRAY, [payload_digest]),
+        (TAGS["PAYLOADDIGESTALGO"], RPM_INT32, DIGEST_SHA256),
         (TAGS["PAYLOADFORMAT"], RPM_STRING, "cpio"),
         (TAGS["PAYLOADCOMPRESSOR"], RPM_STRING, meta["rpm_compressor"]),
         (TAGS["POSTIN"], RPM_STRING, POSTINST),
@@ -739,12 +775,24 @@ def rpm_tags(entries: list[Entry], meta: dict, archivesize: int) -> list[tuple[i
     ]
 
 
-def pack_header(tags: list[tuple[int, int, object]]) -> bytes:
-    """Serialise RPM tags into one header region: lead pad, index, then data."""
-    tags = sorted(tags, key=lambda item: item[0])
-    data = bytearray()
-    index = bytearray()
-    for tag, tag_type, value in tags:
+def pack_region(tags: list[tuple[int, int, object]], region_tag: int) -> bytes:
+    """Serialise tags into one header region, byte for byte as rpm exports it.
+
+    A region is sixteen bytes of intro - the magic, four zero bytes rpm no longer
+    uses, then the entry count and the data size - then the index, then the data.
+    The first index entry is the region tag itself (63 for a header, 62 for a
+    signature), type BIN, count 16, pointing at a 16-byte trailer that is the last
+    thing in the data: the same tag, type and count again, with the index length in
+    its offset field as a negative number. That pair of entries is what makes a
+    region recognisable, and rpm checks both of them, in this order, before it will
+    believe anything else: the counts have to agree with the trailer, the trailer
+    has to end exactly where the declared data size says the region ends, and the
+    data of the tags in between has to stop 16 bytes short of it. A region one byte
+    the wrong length moves every byte behind it, which is how a malformed signature
+    region turns a valid package into "not an rpm package".
+    """
+    blobs = []
+    for tag, tag_type, value in sorted(tags, key=lambda item: item[0]):
         if tag_type in (RPM_STRING_ARRAY, RPM_I18NSTRING):
             values = value if isinstance(value, list) else [value]
             blob = b"".join(item.encode("utf-8") + b"\0" for item in values)
@@ -759,20 +807,85 @@ def pack_header(tags: list[tuple[int, int, object]]) -> bytes:
                     RPM_INT32: "i", RPM_INT64: "q"}[tag_type]
             blob = b"".join(struct.pack(">" + code, item) for item in items)
             count = len(items)
+        blobs.append((tag, tag_type, count, blob))
 
+    # rpm reads the two counts in the intro, then the index, then the data, and it
+    # only agrees with itself when the last 16 bytes of the data repeat the first
+    # index entry with the index length negated into the offset field.
+    entries = len(blobs) + 1
+    data = bytearray()
+    index = bytearray()
+    for tag, tag_type, count, blob in blobs:
         if ALIGNMENT[tag_type] > 1 and len(data) % ALIGNMENT[tag_type]:
             data += b"\0" * (-len(data) % ALIGNMENT[tag_type])
-        index += struct.pack(">IIII", tag, tag_type, len(data), count)
+        index += struct.pack(">iIiI", tag, tag_type, len(data), count)
         data += blob
-
-    index += b"\0" * (-len(index) % 8)
+    trailer_offset = len(data)
+    data += struct.pack(">iIiI", region_tag, RPM_BIN, -16 * entries, REGION_COUNT)
     return (
         RPM_MAGIC
         + b"\0" * 4
-        + struct.pack(">II", len(tags), len(data))
+        + struct.pack(">II", entries, len(data))
+        + struct.pack(">iIiI", region_tag, RPM_BIN, trailer_offset, REGION_COUNT)
         + bytes(index)
         + bytes(data)
     )
+
+
+def pack_header(tags: list[tuple[int, int, object]]) -> bytes:
+    """The main header region, named after RPMTAG_HEADERIMMUTABLE."""
+    return pack_region(tags, TAGS["HEADERIMMUTABLE"])
+
+
+# The six tags rpm's own rpmGenerateSignature stores, in tag order (rpm 4.19's
+# lib/rpmpkg.c maps each one back to a legacy signature tag of the same number, which
+# is how a reader recovers them). The region they make is exactly 306 bytes: 16 of
+# intro, 7 index entries (these six plus the region tag), and 178 bytes of data - 4
+# for the size, 16 for the MD5, 4 for the uncompressed payload size, 32 of reserved
+# space, 41 for the SHA-1 string, 65 for the SHA-256 string and the 16-byte region
+# trailer. That leaves the main header six bytes short of rpm's eight-byte boundary,
+# so six zero bytes of pad follow it: rpm pads whatever the signature region happens
+# to be rather than arranging for it to land evenly, and the CentOS 7 and CentOS 8
+# packages this layout was measured against carry four bytes of pad for the same
+# reason. A package over 4 GB would need rpm's 64-bit size tags, which keep the
+# region the same width by shrinking the reserved space; Velo is a quarter of that
+# limit, so the assert below is the guard.
+RPM_SIGNATURE_TAGS = (
+    TAGS["SIGSIZE"], TAGS["SIGMD5"], TAGS["SIGARCHIVESIZE"],
+    TAGS["SIGRESERVE"], TAGS["SIGSHA1"], TAGS["SIGSHA256"],
+)
+SIGNATURE_REGION_SIZE = 16 + (16 * 7) + 178
+
+
+def rpm_signature(header: bytes, payload: bytes, archivesize: int) -> bytes:
+    """The region rpm reads between the lead and the main header.
+
+    rpm reads this region first, allows at most 32 tags in it, and starts looking
+    for the main header where its declared length says it ends, so it has to exist
+    and have the shape rpm expects whether or not anybody signed anything: rpm's own
+    writer always emits it, and an unsigned package is one with no GPG key in it,
+    not one that leaves the slot empty.
+
+    The values are the real digests, measured against packages Fedora ships: the
+    MD5 and the size cover the main header region plus the payload, the SHA-1 and
+    SHA-256 hex strings cover the main header region alone, and the archive size is
+    the payload before compression. rpm 4.19's hdrblobDigestUpdate digests the magic,
+    the two counts, the index and the data, which is byte for byte the region as it
+    sits on disk, so digesting the bytes we wrote is the same job. A package that
+    disagrees with its own digests is worse than one with no signature at all.
+    """
+    tags = [
+        (TAGS["SIGSHA256"], RPM_STRING, hashlib.sha256(header).hexdigest()),
+        (TAGS["SIGSHA1"], RPM_STRING, hashlib.sha1(header).hexdigest()),
+        (TAGS["SIGMD5"], RPM_BIN, hashlib.md5(header + payload).digest()),
+        (TAGS["SIGARCHIVESIZE"], RPM_INT32, archivesize),
+        (TAGS["SIGSIZE"], RPM_INT32, len(header) + len(payload)),
+        (TAGS["SIGRESERVE"], RPM_BIN, bytes(32)),
+    ]
+    assert {tag for tag, _, _ in tags} == set(RPM_SIGNATURE_TAGS), "unexpected signature tags"
+    signature = pack_region(tags, TAGS["HEADERSIGNATURES"])
+    assert len(signature) == SIGNATURE_REGION_SIZE, len(signature)
+    return signature
 
 
 def rpm_lead(meta: dict) -> bytes:
@@ -796,15 +909,25 @@ def rpm_lead(meta: dict) -> bytes:
 
 
 def write_rpm(entries: list[Entry], out: Path, meta: dict, compression: str) -> None:
-    """Lead, one header region, then the payload, with no padding in between."""
+    """Lead, signature header, main header, payload: the order rpm writes them in.
+
+    rpm reads a signature header between the lead and the main header and finds the
+    main header by the two counts in that header's intro, so the main header is built
+    first, measured, and only then is the region in front of it filled in with the
+    digests of what follows. rpm pads a signature region out to a multiple of eight
+    bytes - the lead and every region rpm has ever written are multiples of eight -
+    and pads nothing else: the payload starts at the byte the main header's declared
+    length points at. Padding the local region does the same thing here because the
+    lead is 96 bytes, and the assert keeps that true if the signature tags change.
+    """
     uncompressed = cpio_newc(entries)
-    if compression == "gzip":
-        meta["rpm_compressor"] = "gzip"
-    else:
-        meta["rpm_compressor"] = "xz"
+    meta["rpm_compressor"] = "gzip" if compression == "gzip" else "xz"
     payload = compress(uncompressed, compression)
-    tags = rpm_tags(entries, meta, len(payload))
-    out.write_bytes(rpm_lead(meta) + pack_header(tags) + payload)
+    header = pack_header(rpm_tags(entries, meta, hashlib.sha256(payload).hexdigest()))
+    signature = rpm_signature(header, payload, len(uncompressed))
+    padded = signature + b"\0" * (-(96 + len(signature)) % 8)
+    assert len(padded) % 8 == 0, len(padded)
+    out.write_bytes(rpm_lead(meta) + padded + header + payload)
 
 
 # -------------------------------------------------------------------- main
