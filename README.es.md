@@ -20,7 +20,7 @@ Un navegador rápido, silencioso y de bajo consumo para Linux.
 [Instalación](#instalación) · [Bloqueo de anuncios](#bloqueo-de-anuncios) ·
 [CSS propio](#css-propio) · [Compilar](#compilar-desde-el-código-fuente) ·
 [Seguridad](#seguridad) · [Preguntas frecuentes](#preguntas-frecuentes) ·
-[English](README.md)
+[Hoja de ruta](docs/roadmap.md) · [English](README.md)
 
 </div>
 
@@ -83,8 +83,8 @@ Elige la forma que encaje con cómo instala software tu sistema:
 | Formato | Para quién | Instalar | Actualizar | Desinstalar |
 | :--- | :--- | :--- | :--- | :--- |
 | **AppImage** | cualquier Linux, sin root, sin rastro | `chmod +x` y ejecutar | sustituir el archivo | borrar el archivo |
-| **`.deb`** | Debian, Ubuntu, Linux Mint, Zorin | `sudo apt install ./velo_*.deb` | tu gestor de paquetes | `sudo dpkg -r velo` |
-| **`.rpm`** | Fedora, RHEL, openSUSE, Rocky | `sudo dnf install ./velo-*.x86_64.rpm` | tu gestor de paquetes | `sudo dnf remove velo` |
+| **`.deb`** | Debian, Ubuntu, Linux Mint, Zorin | `sudo apt install ./velo_*.deb` | instalar el archivo nuevo a mano hasta que Velo esté en un repositorio | `sudo dpkg -r velo` |
+| **`.rpm`** | Fedora, RHEL, openSUSE, Rocky | `sudo dnf install ./velo-*.x86_64.rpm` | instalar el archivo nuevo a mano hasta que Velo esté en un repositorio | `sudo dnf remove velo` |
 
 Cada archivo tiene su `.sha256` al lado en
 [Releases](https://github.com/h73212653-code/Velo/releases). Compruébalo una vez:
@@ -281,7 +281,8 @@ Hay más recetas en [`examples/userContent.css`](examples/userContent.css).
 
 ## Compilar desde el código fuente
 
-**Requisitos:** Linux x86_64, `git`, `node` 20+, `pnpm`, `python3`,
+**Requisitos:** Linux x86_64, `git`, `node` 26 (brave-core declara
+`devEngines.runtime >=26.13.1 <27` y pnpm lo exige), `pnpm`, `python3`,
 `libcurl-gnutls` en Arch, **80+ GB** de disco libre y **24+ GB** de RAM más swap
 para enlazar.
 
@@ -343,9 +344,27 @@ suele ser una caja Arch sin `dpkg` ni `rpm`. Y como un contenedor escrito a mano
 merece confianza, [`.github/workflows/packages.yml`](.github/workflows/packages.yml)
 abre, instala, comprueba y retira cada formato con las herramientas de su propia
 distribución: `dpkg-deb`, `apt`, `dpkg -V` y `dpkg -r` en un contenedor Debian 12,
-y `rpm -qpl`, `rpm2cpio | cpio`, `dnf install`, `rpm -V` y `rpm -e` en Fedora — rpm
-4 en serio, rpm 6 como aviso anticipado. El flujo de compilación instala el `.deb`
-real y ejecuta la prueba de anuncios contra el navegador ya instalado.
+y `rpm -qpl`, `rpm2cpio | cpio`, `dnf install`, `rpm -V` y `rpm -e` en Fedora 43
+—con Fedora 45 (rpm 6) ejecutando de forma informativa, para que un rpm nuevo avise
+del formato sin bloquear una release.
+
+Al `.rpm` se le exige una medición, no una lista de expectativas: el trabajo
+descarga el paquete `hello` que la propia release de Fedora construyó con su rpm y
+exige que el paquete de Velo consiga todos los veredictos de digest que consigue
+ese. Hoy son `Header SHA256 digest: OK` y `Payload SHA256 digest: OK`, y nada de lo
+que `rpm -K -v` quiera quejarse.
+
+[`scripts/compare-payloads.py`](scripts/compare-payloads.py) cierra la otra
+distancia: abre el `data.tar.xz` del `.deb` y el payload del `.rpm` por separado y
+exige las mismas rutas, tipos, modos, dueños, tamaños y SHA-256 para cada archivo y
+enlace de ambos, así que «el mismo navegador en dos contenedores» es una prueba y
+no una frase.
+
+El flujo de compilación instala el `.deb` real, ejecuta `dpkg -V`, valida la entrada
+de escritorio y ejecuta la prueba de anuncios contra el navegador ya instalado. El
+trabajo del AppImage vuelve a extraer su propia salida y compara tamaños antes de
+publicarla, porque un `/tmp` lleno una vez produjo una imagen de archivos de cero
+bytes mientras el empaquetador salía con 0.
 
 `config/runtime-libs` es el contrato de dependencias. El script lo compara con las
 entradas `DT_NEEDED` del binario compilado, así que una dependencia nueva de
@@ -377,10 +396,13 @@ tamaños son aproximados; `bench-ram.sh` imprime la memoria de *tu* máquina.
 | :--- | :--- |
 | Parches en la capa | 39, todos comprobados contra las fuentes fijadas |
 | Base fijada | Brave 1.103.27 / Chromium 160.1.103.0 |
-| Descarga, AppImage | ~267 MB |
-| Descarga, `.deb` y `.rpm` | ~215 MB cada uno, ~810 MB instalados, el mismo payload en ambos |
+| Descarga, AppImage | ~268 MB |
+| Descarga, `.deb` y `.rpm` | ~212 MB cada uno, ~810 MB instalados |
+| Mismo payload en ambos contenedores | rutas, modos y SHA-256 comparados por `scripts/compare-payloads.py` en la CI |
 | Bibliotecas de runtime requeridas | 31, verificadas contra `DT_NEEDED` |
 | Prueba de bloqueo | 3/3 URLs de anuncios de terceros bloqueadas, la URL de control cargó |
+| Instalación del `.deb` | instalado, `dpkg -V` limpio, entrada de escritorio válida y retirado — Debian 12 |
+| Digests del `.rpm` | los mismos veredictos de `rpm -K -v` que el `hello` propio de Fedora — Fedora 43 |
 
 ## Preguntas frecuentes
 
@@ -420,6 +442,20 @@ todas partes los paquetes compilados por uno mismo. Cada uno viene con su
 `.sha256`, y `dpkg -V velo` / `rpm -V velo` comprueban después los archivos
 instalados.
 
+**¿Cómo sé que el `.deb` y el `.rpm` son el mismo navegador?**
+Porque la CI los compara en vez de fiarse del script que los escribió:
+[`scripts/compare-payloads.py`](scripts/compare-payloads.py) abre cada contenedor
+con un lector distinto y exige las mismas rutas, modos y SHA-256 para cada archivo
+de ambos. Los dos directorios difieren a propósito —el tar de dpkg lista cada
+directorio padre y rpm los crea al instalar— y nada más difiere.
+
+**¿Velo se actualiza con alguna cadencia?**
+No. La base está fijada en [`config/brave-core.ref`](config/brave-core.ref), y una
+release significa mover esa fijación, recompilar y dejar que la CI verifique el
+resultado. Es deliberado: la alternativa es un servicio de actualizaciones y una
+infraestructura de firma, que Velo todavía no tiene. Suscríbete a las releases si
+quieres saber cuándo se mueve la fijación.
+
 **¿Por qué el perfil se llama `Velo-Browser-Development`?**
 Porque el nombre de producto del navegador es *Velo Browser* y la compilación no
 es «oficial» en el sentido de Chromium: ese directorio es donde vive el estado del
@@ -439,11 +475,19 @@ Sí — pruébalo, cuenta lo que se rompe y mantén el alcance pequeño.
 
 ## Hoja de ruta
 
-- [ ] Paquete en AUR y Flatpak, para que un `yay` / `flatpak install` normal baste
-- [ ] Compilaciones automáticas en CI con un `brave-core` fijado, para quien no compile en casa
-- [ ] Tabla de benchmarks de RAM publicada con su metodología, ejecutada por la CI
-- [ ] Más recetas de `userContent.css`
-- [ ] Experimentos opcionales de ventana translúcida / compositor (estilo Zen)
+El plan completo, con el porqué y qué contaría como terminado en cada punto, está
+en [`docs/roadmap.md`](docs/roadmap.md). La versión corta:
+
+- **1.1** — descarga más pequeña (recortar `locales/`), artefactos firmados, AUR
+  `velo-bin` y Flatpak para que instalar y actualizar sea un comando.
+- **1.2** — benchmarks de memoria publicados, medidos en hardware declarado, con el
+  método en `docs/benchmarks.md`; nada inventado en la tabla.
+- **1.3** — `CHANGELOG.md`, plantilla de pull request y GitHub Discussions, para no
+  tener que leerse el repositorio entero antes de contribuir.
+
+Windows no está en esa lista: necesita una segunda cadena de compilación completa y
+un certificado de firma, y debería llegar después de unos artefactos que se puedan
+verificar y actualizar.
 
 ## Créditos
 

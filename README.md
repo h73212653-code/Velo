@@ -19,7 +19,7 @@ A fast, quiet, low-memory web browser for Linux.
 
 [Install](#install) · [Ad blocking](#ad-blocking) · [Custom CSS](#custom-css) ·
 [Build](#build-from-source) · [Security](#security) · [FAQ](#faq) ·
-[Español](README.es.md)
+[Roadmap](docs/roadmap.md) · [Español](README.es.md)
 
 </div>
 
@@ -81,8 +81,8 @@ the shape that matches how your system installs software:
 | Format | Best for | Install | Update | Uninstall |
 | :--- | :--- | :--- | :--- | :--- |
 | **AppImage** | any Linux, no root, no trace | `chmod +x` and run | replace the file | delete the file |
-| **`.deb`** | Debian, Ubuntu, Linux Mint, Zorin | `sudo apt install ./velo_*.deb` | your package manager | `sudo dpkg -r velo` |
-| **`.rpm`** | Fedora, RHEL, openSUSE, Rocky | `sudo dnf install ./velo-*.x86_64.rpm` | your package manager | `sudo dnf remove velo` |
+| **`.deb`** | Debian, Ubuntu, Linux Mint, Zorin | `sudo apt install ./velo_*.deb` | install the new file by hand until Velo is in a repository | `sudo dpkg -r velo` |
+| **`.rpm`** | Fedora, RHEL, openSUSE, Rocky | `sudo dnf install ./velo-*.x86_64.rpm` | install the new file by hand until Velo is in a repository | `sudo dnf remove velo` |
 
 Every asset has a `.sha256` next to it in
 [Releases](https://github.com/h73212653-code/Velo/releases). Check it once:
@@ -272,7 +272,8 @@ with a strict Content-Security-Policy may ignore injected styles. More recipes:
 
 ## Build from source
 
-**Requirements:** Linux x86_64, `git`, `node` 20+, `pnpm`, `python3`,
+**Requirements:** Linux x86_64, `git`, `node` 26 (brave-core declares
+`devEngines.runtime >=26.13.1 <27` and pnpm enforces it), `pnpm`, `python3`,
 `libcurl-gnutls` on Arch, **80+ GB** of free disk and **24+ GB** of RAM plus swap
 for linking.
 
@@ -334,9 +335,26 @@ neither `dpkg` nor `rpm` installed. Since a hand-written container deserves no
 trust, [`.github/workflows/packages.yml`](.github/workflows/packages.yml) opens,
 installs, verifies and removes each format with its own distribution's tools:
 `dpkg-deb`, `apt`, `dpkg -V` and `dpkg -r` in a Debian 12 container, and `rpm
--qpl`, `rpm2cpio | cpio`, `dnf install`, `rpm -V` and `rpm -e` on Fedora — rpm 4
-strictly, rpm 6 as an early warning. The build workflow installs the real `.deb`
-and runs the ad-block probe against the installed browser.
+-qpl`, `rpm2cpio | cpio`, `dnf install`, `rpm -V` and `rpm -e` on Fedora 43 — with
+Fedora 45 (rpm 6) running informationally, so a new rpm can warn about the format
+without blocking a release.
+
+The `.rpm` is held to a measurement rather than to a list of expectations: the job
+downloads the `hello` package that the Fedora release running it built with its own
+rpm, and requires Velo's package to earn every digest verdict that one earns. Today
+that is `Header SHA256 digest: OK` and `Payload SHA256 digest: OK`, and nothing
+`rpm -K -v` wants to complain about.
+
+[`scripts/compare-payloads.py`](scripts/compare-payloads.py) closes the other gap:
+it opens the `.deb`'s `data.tar.xz` and the `.rpm`'s payload independently and
+requires the same paths, types, modes, owners, sizes and SHA-256 for every file and
+symlink in both, so "the same browser in two containers" is a test and not a
+sentence.
+
+The build workflow installs the real `.deb`, runs `dpkg -V`, validates the desktop
+entry, and runs the ad-block probe against the installed browser. The AppImage job
+re-extracts its own output and compares sizes before publishing it, because a full
+`/tmp` once produced an image of zero-byte files while the packer exited 0.
 
 `config/runtime-libs` is the dependency contract. The script compares it with the
 `DT_NEEDED` entries of the built binary, so a new link-time dependency cannot
@@ -368,10 +386,13 @@ machine.
 | :--- | :--- |
 | Patches in the overlay | 39, all checked against the pinned sources |
 | Pinned base | Brave 1.103.27 / Chromium 160.1.103.0 |
-| Download, AppImage | ~267 MB |
-| Download, `.deb` and `.rpm` | ~215 MB each, ~810 MB installed, the same payload in both |
+| Download, AppImage | ~268 MB |
+| Download, `.deb` and `.rpm` | ~212 MB each, ~810 MB installed |
+| Same payload in both containers | every path, mode and SHA-256 compared by `scripts/compare-payloads.py` in CI |
 | Runtime libraries required | 31, verified against `DT_NEEDED` |
 | Ad-block probe | 3/3 third-party ad URLs blocked, control URL loaded |
+| `.deb` install | installed, `dpkg -V` clean, desktop entry valid, removed again — Debian 12 |
+| `.rpm` digests | the same verdicts from `rpm -K -v` as Fedora's own `hello` — Fedora 43 |
 
 ## FAQ
 
@@ -407,6 +428,20 @@ distribution key: install with `apt install ./…` / `dnf install ./…` (or
 is accompanied by a `.sha256`, and `dpkg -V velo` / `rpm -V velo` verify the
 installed files afterwards.
 
+**How do I know the `.deb` and the `.rpm` are the same browser?**
+Because CI compares them instead of trusting the script that wrote them:
+[`scripts/compare-payloads.py`](scripts/compare-payloads.py) opens each container
+with a different reader and requires the same paths, modes and SHA-256 for every
+file in both. The two directories differ by design — dpkg's tar lists each parent
+directory, rpm creates them at install time — and nothing else does.
+
+**Is Velo updated on a schedule?**
+No. The base is pinned in [`config/brave-core.ref`](config/brave-core.ref), and a
+release means moving that pin, rebuilding, and letting CI verify the result. That
+is deliberate: the alternative is an updater service and a signing
+infrastructure, which Velo does not have yet. Subscribe to releases if you want to
+know when the pin moves.
+
 **Why is the profile called `Velo-Browser-Development`?**
 Because the browser's product name is *Velo Browser* and the build is not
 "official" in Chromium's sense: that directory is where the profile state lives,
@@ -425,11 +460,18 @@ Yes — test it, report what breaks, and keep the scope small.
 
 ## Roadmap
 
-- [ ] AUR package and Flatpak, so a normal `yay`/`flatpak install` is enough
-- [ ] Automated builds in CI on a pinned `brave-core` ref, for everyone not on Linux-from-source
-- [ ] A published RAM benchmark table with its methodology, run by CI
-- [ ] More `userContent.css` recipes
-- [ ] Optional translucent window / compositor experiments (Zen-style)
+The full plan, with the reasoning and what would count as done for each item, is
+[`docs/roadmap.md`](docs/roadmap.md). The short version:
+
+- **1.1** — smaller download (trim `locales/`), signed release artifacts, AUR
+  `velo-bin` and Flatpak so installing and updating is one command.
+- **1.2** — published memory benchmarks measured on stated hardware, with the
+  method in `docs/benchmarks.md`; nothing in the table invented.
+- **1.3** — `CHANGELOG.md`, a pull-request template and GitHub Discussions, so
+  contributing does not require reading the whole repository first.
+
+Windows is not on that list: it needs a second full build pipeline and a signing
+certificate, and it should come after artifacts that can be verified and updated.
 
 ## Credits
 
