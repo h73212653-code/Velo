@@ -733,7 +733,6 @@ def apply_velo(brave_dir: Path, *, dry_run: bool = False) -> None:
     )
     replace_once(
         tab_hover_cc,
-        '#if BUILDFLAG(ENABLE_CONTAINERS)\n'
         '    auto container_card_data = anchor_target->GetContainerCardData();\n'
         '    if (!container_card_data) {\n'
         '      container_label_->SetVisible(false);\n'
@@ -741,11 +740,7 @@ def apply_velo(brave_dir: Path, *, dry_run: bool = False) -> None:
         '      container_label_->SetText({});\n'
         '      container_label_->SetBackground(nullptr);\n'
         '      return;\n'
-        '    }\n'
-        '#else\n'
-        '    container_label_->SetVisible(false);\n'
-        '    return;\n'
-        '#endif\n\n'
+        '    }\n\n'
         '    container_label_->SetImageModel(views::Button::STATE_NORMAL,\n'
         '                                    container_card_data->container_icon);\n'
         '    container_label_->SetText(container_card_data->container_name);\n'
@@ -859,11 +854,13 @@ def apply_velo(brave_dir: Path, *, dry_run: bool = False) -> None:
     replace_once(
         outdated_bubble_cc,
         "void ShowOutdatedUpgradeBubble(BrowserWindowInterface* browser,\n"
-        "                               BrowserWindowInterface* anchor_browser,\n"
+        "                               content::PageNavigator* page_navigator,\n"
         "                               bool auto_update_enabled) {",
         "void ShowOutdatedUpgradeBubble(BrowserWindowInterface* browser,\n"
-        "                               BrowserWindowInterface* anchor_browser,\n"
+        "                               content::PageNavigator* page_navigator,\n"
         "                               bool auto_update_enabled) {\n"
+        "  // Velo ships without an updater, so never nag with the Chromium\n"
+        "  // \"this build is out of date\" bubble.\n"
         "  return;",
         dry_run=dry_run,
         required=False,
@@ -896,71 +893,119 @@ def apply_velo(brave_dir: Path, *, dry_run: bool = False) -> None:
     brave_tab_helpers_cc = brave_dir / "browser" / "brave_tab_helpers.cc"
     replace_once(
         brave_tab_helpers_cc,
-        '#include "base/command_line.h"\n'
-        '#include "base/feature_list.h"',
-        '#include "base/command_line.h"\n'
-        '#include "base/feature_list.h"\n'
-        '#include "base/files/file_path.h"\n'
-        '#include "base/files/file_util.h"\n'
-        '#include "base/functional/callback_helpers.h"\n'
-        '#include "base/json/json_writer.h"\n'
-        '#include "base/strings/utf_string_conversions.h"\n'
-        '#include "base/values.h"\n'
-        '#include "content/public/browser/render_frame_host.h"\n'
-        '#include "content/public/browser/web_contents_observer.h"\n'
-        '#include "content/public/browser/web_contents_user_data.h"',
+        "\n"
+        "#include \"base/command_line.h\"\n"
+        "#include \"base/feature_list.h\"\n"
+        "#include \"brave/browser/brave_browser_process.h\"\n"
+        "#include \"brave/browser/brave_shields/brave_shields_web_contents_observer.h\"\n"
+        "#include \"brave/browser/ephemeral_storage/ephemeral_storage_service_factory.h\"\n"
+        "",
+        "\n"
+        "#include \"base/command_line.h\"\n"
+        "#include \"base/feature_list.h\"\n"
+        "#include \"base/files/file_path.h\"\n"
+        "#include \"base/files/file_util.h\"\n"
+        "#include \"base/functional/bind.h\"\n"
+        "#include \"base/functional/callback_helpers.h\"\n"
+        "#include \"base/json/json_writer.h\"\n"
+        "#include \"base/memory/weak_ptr.h\"\n"
+        "#include \"base/strings/utf_string_conversions.h\"\n"
+        "#include \"base/task/thread_pool.h\"\n"
+        "#include \"base/values.h\"\n"
+        "#include \"content/public/browser/render_frame_host.h\"\n"
+        "#include \"content/public/browser/web_contents_observer.h\"\n"
+        "#include \"content/public/browser/web_contents_user_data.h\"\n"
+        "#include \"brave/browser/brave_browser_process.h\"\n"
+        "#include \"brave/browser/brave_shields/brave_shields_web_contents_observer.h\"\n"
+        "#include \"brave/browser/ephemeral_storage/ephemeral_storage_service_factory.h\"\n"
+        "",
         dry_run=dry_run,
         required=False,
     )
     replace_once(
         brave_tab_helpers_cc,
-        "namespace brave {\n\n"
+        "\n"
+        "namespace brave {\n"
+        "\n"
         "void AttachTabHelpers(content::WebContents* web_contents) {\n"
         "  // If your TabHelper is related to privacy consider whether it belongs in this\n"
         "  // method, so it can also be attached to background WebContents.\n"
         "  AttachPrivacySensitiveTabHelpers(web_contents);\n"
-        "}",
-        "namespace brave {\n\n"
-        "namespace {\n\n"
+        "}\n"
+        "\n"
+        "void AttachPrivacySensitiveTabHelpers(content::WebContents* web_contents) {\n"
+        "",
+        "\n"
+        "namespace brave {\n"
+        "\n"
+        "namespace {\n"
+        "\n"
         "class VeloUserCssObserver\n"
         "    : public content::WebContentsObserver,\n"
         "      public content::WebContentsUserData<VeloUserCssObserver> {\n"
         " public:\n"
         "  explicit VeloUserCssObserver(content::WebContents* web_contents)\n"
         "      : content::WebContentsObserver(web_contents),\n"
-        "        content::WebContentsUserData<VeloUserCssObserver>(*web_contents) {}\n\n"
+        "        content::WebContentsUserData<VeloUserCssObserver>(*web_contents) {}\n"
+        "\n"
         "  void DOMContentLoaded(content::RenderFrameHost* render_frame_host) override {\n"
         "    if (!render_frame_host->IsInPrimaryMainFrame()) {\n"
         "      return;\n"
         "    }\n"
-        "    base::FilePath css_path =\n"
-        "        base::GetHomeDir().Append(\".config/Velo/userContent.css\");\n"
-        "    std::string css;\n"
-        "    if (!base::ReadFileToString(css_path, &css) || css.empty()) {\n"
+        "    base::ThreadPool::PostTaskAndReplyWithResult(\n"
+        "        FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},\n"
+        "        base::BindOnce([]() -> std::string {\n"
+        "          base::FilePath css_path =\n"
+        "              base::GetHomeDir().Append(\".config/Velo/userContent.css\");\n"
+        "          std::string css;\n"
+        "          if (!base::ReadFileToString(css_path, &css)) {\n"
+        "            return {};\n"
+        "          }\n"
+        "          return css;\n"
+        "        }),\n"
+        "        base::BindOnce(&VeloUserCssObserver::InjectCss,\n"
+        "                       weak_factory_.GetWeakPtr(),\n"
+        "                       render_frame_host->GetGlobalId()));\n"
+        "  }\n"
+        "\n"
+        "  void InjectCss(content::GlobalRenderFrameHostId rfh_id, std::string css) {\n"
+        "    if (css.empty()) {\n"
         "      return;\n"
         "    }\n"
-        "    std::string json_css;\n"
-        "    if (!base::WriteJson(base::Value(css), &json_css)) {\n"
+        "    auto* rfh = content::RenderFrameHost::FromID(rfh_id);\n"
+        "    if (!rfh || !rfh->IsRenderFrameLive()) {\n"
         "      return;\n"
         "    }\n"
-        "    render_frame_host->ExecuteJavaScriptInIsolatedWorld(\n"
+        "    std::optional<std::string> json_css = base::WriteJson(base::Value(css));\n"
+        "    if (!json_css) {\n"
+        "      return;\n"
+        "    }\n"
+        "    rfh->ExecuteJavaScriptInIsolatedWorld(\n"
         "        base::UTF8ToUTF16(\n"
         "            \"(() => { let s = document.getElementById('velo-user-css'); \"\n"
         "            \"if (!s) { s = document.createElement('style'); s.id = 'velo-user-css'; \"\n"
         "            \"(document.head || document.documentElement).appendChild(s); } \"\n"
-        "            \"s.textContent = \" + json_css + \"; })()\"),\n"
+        "            \"s.textContent = \" + *json_css + \"; })()\"),\n"
         "        base::DoNothing(), ISOLATED_WORLD_ID_CHROME_INTERNAL);\n"
-        "  }\n\n"
+        "  }\n"
+        "\n"
+        "  base::WeakPtrFactory<VeloUserCssObserver> weak_factory_{this};\n"
         "  WEB_CONTENTS_USER_DATA_KEY_DECL();\n"
-        "};\n\n"
-        "WEB_CONTENTS_USER_DATA_KEY_IMPL(VeloUserCssObserver);\n\n"
-        "}  // namespace\n\n"
+        "};\n"
+        "\n"
+        "WEB_CONTENTS_USER_DATA_KEY_IMPL(VeloUserCssObserver);\n"
+        "\n"
+        "}  // namespace\n"
+        "\n"
         "void AttachTabHelpers(content::WebContents* web_contents) {\n"
         "  // If your TabHelper is related to privacy consider whether it belongs in this\n"
         "  // method, so it can also be attached to background WebContents.\n"
         "  AttachPrivacySensitiveTabHelpers(web_contents);\n"
         "  VeloUserCssObserver::CreateForWebContents(web_contents);\n"
-        "}",
+        "}\n"
+        "\n"
+        "void AttachPrivacySensitiveTabHelpers(content::WebContents* web_contents) {\n"
+        "",
         dry_run=dry_run,
         required=False,
     )
