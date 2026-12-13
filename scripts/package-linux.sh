@@ -318,6 +318,23 @@ chmod 644 "${PKGROOT}/usr/share/doc/velo/copyright"
 chmod 755 "${PKGROOT}/usr/share/licenses/velo" "${PKGROOT}/usr/share/doc/velo"
 
 # ------------------------------------------------------------------- packages
+# Reproducibility. Every timestamp in a package - the tar and cpio mtimes, rpm's
+# build time, the gzip and xz headers - comes from SOURCE_DATE_EPOCH when it is set.
+# When it is not, use the pinned brave-core commit's own committer date: that is the
+# snapshot of the sources the binary was built from, which is what the
+# reproducible-builds spec says to use, and it means rebuilding the same tree gives
+# the same bytes without anybody remembering to set a variable.
+if [ -z "${SOURCE_DATE_EPOCH:-}" ]; then
+  BRAVE_REF="$(grep -oE '\b[0-9a-f]{40}\b' "${ROOT_DIR}/config/brave-core.ref" 2>/dev/null | head -1)"
+  if [ -n "${BRAVE_REF}" ] && [ -d "${ROOT_DIR}/src/brave/.git" ]; then
+    SOURCE_DATE_EPOCH="$(git -C "${ROOT_DIR}/src/brave" show -s --format=%ct "${BRAVE_REF}" 2>/dev/null || true)"
+    if [ -n "${SOURCE_DATE_EPOCH}" ]; then
+      export SOURCE_DATE_EPOCH
+      echo "[info] SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH} ($(date -u -d "@${SOURCE_DATE_EPOCH}" '+%Y-%m-%dT%H:%M:%SZ' 2>/dev/null) UTC, the pinned brave-core commit)"
+    fi
+  fi
+fi
+
 if ! command -v xz >/dev/null 2>&1 && [ "${VELO_PKG_COMPRESSION:-xz}" = "xz" ]; then
   echo "[info] xz is not installed; falling back to gzip"
   export VELO_PKG_COMPRESSION=gzip
