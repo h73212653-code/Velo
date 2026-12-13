@@ -4,6 +4,10 @@ name: Build Velo (Linux x64)
 # Stock GitHub-hosted runners do not have enough space for a reliable build.
 # Use a self-hosted runner (set the VELO_RUNNER repository variable) or a
 # larger runner if you want this workflow to produce real artifacts.
+#
+# Whatever produced the build, this workflow packages all three formats from the
+# same out/Release tree and smoke tests them, so the AppImage, the .deb and the
+# .rpm in a release are provably the same browser.
 
 on:
   workflow_dispatch:
@@ -44,6 +48,12 @@ jobs:
       - name: Apply Velo overlay
         run: python3 ./scripts/apply-velo.py
 
+      # Every Velo patch is an exact upstream snippet. A snippet that stopped
+      # matching would silently produce an unpatched binary, so the tree is
+      # checked against the pinned sources before anything is compiled.
+      - name: Check the patches against the pinned sources
+        run: python3 ./scripts/check-patches.py --verbose
+
       - name: Configure GN args
         run: |
           mkdir -p src/out/Release
@@ -58,21 +68,47 @@ jobs:
         working-directory: src/brave
         run: pnpm run build Release
 
-      - name: Package Velo AppImage
+      # The .deb and .rpm ask each distribution for the libraries the binary
+      # actually asks the loader for, so that list has to be true.
+      - name: Check the package dependency list
+        run: chmod +x scripts/package-linux.sh && ./scripts/package-linux.sh --check-deps
+
+      - name: Package Velo AppImage, .deb and .rpm
         run: |
           chmod +x scripts/package-appimage.sh
           ./scripts/package-appimage.sh
+          ./scripts/package-linux.sh
 
       - name: Smoke test the AppImage
         run: |
           chmod +x scripts/smoke-test.sh
           ./scripts/smoke-test.sh dist/Velo-x86_64.AppImage
 
-      - name: Upload Velo AppImage
+      # Install the .deb and run the same ad-block probe against the installed
+      # browser: that is the path a Debian or Ubuntu user takes, and it is the
+      # only way to see a packaging mistake before someone else does. Skipped on
+      # a runner that is not Debian-based (an Arch box can build Velo just fine).
+      - name: Install the .deb and smoke test it
+        run: |
+          if ! command -v apt-get >/dev/null 2>&1; then
+            echo "[skip] not a Debian-based runner: the .deb is built and released anyway"
+            exit 0
+          fi
+          sudo apt-get install -y "./$(ls dist/velo_*_amd64.deb | head -1)"
+          ./scripts/smoke-test.sh /usr/bin/velo
+          sudo dpkg -r velo
+
+      - name: Upload release artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Velo-x86_64.AppImage
-          path: dist/Velo-x86_64.AppImage
+          name: velo-linux-x86_64
+          path: |
+            dist/Velo-x86_64.AppImage
+            dist/Velo-x86_64.AppImage.sha256
+            dist/velo_*_amd64.deb
+            dist/velo_*_amd64.deb.sha256
+            dist/velo-*.x86_64.rpm
+            dist/velo-*.x86_64.rpm.sha256
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -81,3 +117,7 @@ jobs:
           files: |
             dist/Velo-x86_64.AppImage
             dist/Velo-x86_64.AppImage.sha256
+            dist/velo_*_amd64.deb
+            dist/velo_*_amd64.deb.sha256
+            dist/velo-*.x86_64.rpm
+            dist/velo-*.x86_64.rpm.sha256

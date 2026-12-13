@@ -1,0 +1,50 @@
+# Libraries the Velo binary asks the loader for, one soname per line.
+#
+# This is the package dependency list: scripts/mk-package.py maps every soname
+# here to a Debian package name and to an RPM file requirement
+# (<soname>()(64bit)), so the .deb and the .rpm ask each distribution for the
+# right thing instead of trusting two hand-maintained lists.
+#
+# Keep it honest: `scripts/package-linux.sh --check-deps` compares this file
+# with the DT_NEEDED entries of a real build and fails if the two disagree. CI
+# runs that check on every release build, so a new link-time dependency cannot
+# slip into a package without somebody noticing.
+#
+# ld-linux-x86-64.so.2 is deliberately absent: it is the dynamic loader itself,
+# it arrives with the same glibc package as libc.so.6, and no distribution
+# advertises it as a symbol requirement, so asking for it would be unsatisfiable.
+#
+# Format: soname           # optional note
+# Lines starting with # and trailing comments are ignored.
+
+libc.so.6                    # glibc; it also ships libm, libdl and libpthread
+libm.so.6
+libdl.so.2                   # a compatibility stub since glibc 2.34
+libpthread.so.0              # ditto: the symbols live in libc.so.6 now
+libgcc_s.so.1                # libstdc++ is linked statically
+libglib-2.0.so.0
+libgio-2.0.so.0              # same glib package as libglib-2.0
+libgobject-2.0.so.0          # and again
+libnspr4.so
+libnss3.so
+libnssutil3.so
+libsmime3.so
+libdbus-1.so.3
+libexpat.so.1
+libatk-1.0.so.0
+libatk-bridge-2.0.so.0
+libatspi.so.0
+libcairo.so.2
+libpango-1.0.so.0
+libasound.so.2
+libcups.so.2
+libgbm.so.1                  # mesa: the GL path for hardware acceleration
+libudev.so.1
+libX11.so.6
+libXcomposite.so.1
+libXdamage.so.1
+libXext.so.6
+libXfixes.so.3
+libXrandr.so.2
+libxcb.so.1
+libxkbcommon.so.0

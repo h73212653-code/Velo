@@ -1,0 +1,192 @@
+name: Packages (deb, rpm)
+
+# Velo's .deb and .rpm are written by scripts/mk-package.py with nothing but the
+# Python standard library, because the machine that makes a release is often an
+# Arch box with neither dpkg nor rpm installed. That makes the distributions' own
+# tools the only trustworthy referees, so each format is opened, installed,
+# verified and removed by its own distribution: dpkg and apt on Debian, rpm and
+# dnf on Fedora.
+#
+# No browser build is involved: package-linux.sh --fake stages a stub runtime with
+# the same layout, wrapper, desktop entry, icons, metainfo and licenses as the real
+# package, and installs in seconds. A container format, a dependency name or a
+# file mode that regresses fails here, on the commit that changed it, instead of on
+# someone's laptop.
+
+on:
+  push:
+    paths:
+      - "scripts/mk-package.py"
+      - "scripts/package-linux.sh"
+      - "config/runtime-libs"
+      - "config/velo.version"
+      - "branding/**"
+      - "resources/filter-lists/**"
+      - ".github/workflows/packages.yml"
+  pull_request:
+    paths:
+      - "scripts/mk-package.py"
+      - "scripts/package-linux.sh"
+      - "config/runtime-libs"
+      - "config/velo.version"
+      - "branding/**"
+      - "resources/filter-lists/**"
+      - ".github/workflows/packages.yml"
+  workflow_dispatch:
+
+jobs:
+  deb:
+    name: .deb on Debian 12
+    runs-on: ubuntu-latest
+    container:
+      image: debian:12
+
+    steps:
+      - name: Install git (actions/checkout needs it)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+
+      - uses: actions/checkout@v4
+
+      - name: Install dpkg, apt and the desktop entry checker
+        run: >
+          apt-get install -y --no-install-recommends
+          dpkg dpkg-dev xz-utils gzip desktop-file-utils
+
+      - name: Package a stub runtime
+        run: |
+          chmod +x scripts/package-linux.sh
+          ./scripts/package-linux.sh --fake --deb
+
+      - name: Open it with dpkg-deb
+        run: |
+          DEB=dist/velo_1.0.0_amd64.deb
+          dpkg-deb -I "${DEB}"
+          dpkg-deb -f "${DEB}" Depends | grep -q 'libnss3'
+          dpkg-deb -c "${DEB}" > data-listing.txt
+          for want in ./opt/velo/velo ./opt/velo/velo_sandbox ./opt/velo/velo-stub \
+                      ./usr/bin/velo ./usr/share/applications/velo.desktop \
+                      ./usr/share/metainfo/velo.appdata.xml \
+                      ./usr/share/icons/hicolor/256x256/apps/velo.png; do
+            # Every wanted path appears as one field of its own listing line;
+            # a symlink line carries " -> target" after it, so match any field.
+            awk -v want="${want}" '{ for (i = 1; i <= NF; i++) if ($i == want) found = 1 }
+                 END { if (!found) { print "missing from the payload: " want; exit 1 } }' \
+              data-listing.txt
+          done
+
+      - name: Install it with apt
+        run: apt-get install -y "./dist/velo_1.0.0_amd64.deb"
+
+      - name: Check what dpkg installed
+        run: |
+          dpkg -s velo | grep -q '^Status: install ok installed'
+          dpkg -s velo | grep -q '^Depends: .*libnss3'
+          test -z "$(dpkg -V velo)"
+          stat -c '%a %U' /opt/velo/velo_sandbox | grep -qx '4755 root'
+          test "$(readlink /opt/velo/velo-stub)" = 'velo'
+          test -x /opt/velo/velo
+          test -f /opt/velo/velo-filter-lists/easylist.txt
+          test -f /usr/share/applications/velo.desktop
+          test -f /usr/share/doc/velo/copyright
+          desktop-file-validate /usr/share/applications/velo.desktop
+          /usr/bin/velo | grep -q 'Velo 1.0.0'
+          # Recommends are not required to install, but they exist and apt takes
+          # them by default: that is what puts Velo in the application menu.
+          for extra in desktop-file-utils shared-mime-info hicolor-icon-theme xdg-utils; do
+            dpkg -s "${extra}" | grep -q '^Status: install ok installed'
+          done
+
+      - name: Remove it with dpkg
+        run: |
+          dpkg -r velo
+          test ! -e /opt/velo
+          test ! -e /usr/share/applications/velo.desktop
+          test ! -e /usr/bin/velo
+
+  rpm:
+    name: .rpm on Fedora ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    # rpm 6 is what recent Fedora releases ship, and it is new enough that its
+    # quirks are worth knowing about without letting them block a release.
+    continue-on-error: ${{ matrix.informational }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: fedora:43
+            informational: false
+          - image: fedora:45
+            informational: true
+    container:
+      image: ${{ matrix.image }}
+
+    steps:
+      - name: Install git (actions/checkout needs it)
+        run: dnf -y install --setopt=install_weak_deps=False git which
+
+      - uses: actions/checkout@v4
+
+      - name: Install cpio, xz and the metainfo checker
+        run: >
+          dnf -y install --setopt=install_weak_deps=False
+          cpio xz desktop-file-utils appstream
+
+      - name: Package a stub runtime
+        run: |
+          chmod +x scripts/package-linux.sh
+          ./scripts/package-linux.sh --fake --rpm
+
+      - name: Open it with rpm
+        run: |
+          RPM="./$(ls dist/velo-*.rpm | head -1)"
+          rpm -qpi "${RPM}"
+          rpm -K --nosignature "${RPM}"
+          rpm -qpl "${RPM}" > file-table.txt
+          for want in /opt/velo/velo /opt/velo/velo_sandbox /opt/velo/velo-stub \
+                      /usr/bin/velo /usr/share/applications/velo.desktop \
+                      /usr/share/metainfo/velo.appdata.xml; do
+            grep -qxF "${want}" file-table.txt || {
+              echo "missing from the RPM file table: ${want}"; exit 1; }
+          done
+          rpm -qpr "${RPM}" | grep -qF 'libnss3.so()(64bit)'
+          rpm -qp --qf '%{RECOMMENDS}\n' "${RPM}" | grep -qF 'desktop-file-utils'
+          # rpm installs the payload by walking it in step with the file table, so
+          # the two lists must say the same thing.
+          rpm2cpio "${RPM}" | cpio -t > payload-list.txt
+          test "$(wc -l < payload-list.txt)" -eq "$(wc -l < file-table.txt)"
+          grep -qF './opt/velo/velo' payload-list.txt
+
+      - name: Install it with dnf
+        run: dnf -y install "./$(ls dist/velo-*.rpm | head -1)"
+
+      - name: Check what rpm installed
+        run: |
+          rpm -q velo
+          test -z "$(rpm -V velo)"
+          stat -c '%a %U' /opt/velo/velo_sandbox | grep -qx '4755 root'
+          test "$(readlink /opt/velo/velo-stub)" = 'velo'
+          test -x /opt/velo/velo
+          test -f /opt/velo/velo-filter-lists/easylist.txt
+          test -f /usr/share/applications/velo.desktop
+          test -f /usr/share/licenses/velo/LICENSE
+          desktop-file-validate /usr/share/applications/velo.desktop
+          /usr/bin/velo | grep -q 'Velo 1.0.0'
+          # dnf takes Recommends by default, which is how they are declared rather
+          # than hard requirements: the tags are what make it do that.
+          rpm -q desktop-file-utils shared-mime-info hicolor-icon-theme xdg-utils \
+            dejavu-sans-fonts
+
+      - name: Validate the AppStream metainfo
+        # Informational: AppStream rules change between releases, and a metadata
+        # hint should not turn a good package into a red cross.
+        continue-on-error: true
+        run: appstreamcli validate --no-cache /usr/share/metainfo/velo.appdata.xml
+
+      - name: Remove it with rpm
+        run: |
+          rpm -e velo
+          test ! -e /opt/velo
+          test ! -e /usr/share/applications/velo.desktop
+          test ! -e /usr/bin/velo
