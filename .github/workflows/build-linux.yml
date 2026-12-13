@@ -23,6 +23,11 @@ on:
 jobs:
   build-linux:
     runs-on: ${{ vars.VELO_RUNNER || 'ubuntu-24.04' }}
+    # actions/checkout needs read; the tag build hands its artifacts to the GitHub
+    # Release, which needs write, and the default token of a newer repository is
+    # read-only, so say both here rather than learn it from a 403 an hour later.
+    permissions:
+      contents: write
     steps:
       - name: Maximize runner disk space
         run: |
@@ -35,7 +40,10 @@ jobs:
       - name: Setup Node & pnpm
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          # brave-core's package.json declares devEngines.runtime >=26.13.1 <27 with
+          # onFail: error, and pnpm honours it: with Node 22 the bootstrap stops at
+          # ERR_PNPM_BAD_RUNTIME_VERSION before anything is downloaded.
+          node-version: "26"
 
       - name: Install pnpm
         run: npm install -g pnpm
@@ -127,6 +135,11 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          # A release re-run replaces the artifacts of the run before it instead of
+          # failing because velo-1.0.0-1.x86_64.rpm is already there, and a pattern
+          # that matches nothing is an error rather than a release with no files.
+          overwrite: true
+          fail_on_unmatched_files: true
           files: |
             dist/Velo-x86_64.AppImage
             dist/Velo-x86_64.AppImage.sha256
