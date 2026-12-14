@@ -57,6 +57,7 @@ jobs:
           bsdtar -xOf "$PKG" .PKGINFO | grep -q '^conflict = velo-browser$'
           mkdir -p /tmp/pkg /tmp/app
           bsdtar -xf "$PKG" -C /tmp/pkg
+          chmod +x /tmp/src/Velo-x86_64.AppImage
           ( cd /tmp/app && /tmp/src/Velo-x86_64.AppImage --appimage-extract >/dev/null )
           expected="$(sha256sum /tmp/app/squashfs-root/usr/bin/velo | cut -d' ' -f1)"
           actual="$(sha256sum /tmp/pkg/opt/velo-browser-bin/velo | cut -d' ' -f1)"

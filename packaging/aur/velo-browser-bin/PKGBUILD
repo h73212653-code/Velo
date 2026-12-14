@@ -52,6 +52,8 @@ sha256sums=(
 package() {
   cd "$srcdir"
 
+  # makepkg downloads sources without the executable bit.
+  chmod +x Velo-x86_64.AppImage
   ./Velo-x86_64.AppImage --appimage-extract >/dev/null
 
   install -d "$pkgdir/opt/$pkgname"
