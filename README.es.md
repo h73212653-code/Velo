@@ -11,60 +11,84 @@ Un navegador mínimo y centrado en la privacidad para Linux.
 `sin monedero` · `sin recompensas` · `sin Brave Ads` · `sin extras de IA` · `sin telemetría del proyecto`
 
 [![release](https://img.shields.io/github/v/release/h73212653-code/Velo?style=flat-square&color=06B6D4&label=release)](https://github.com/h73212653-code/Velo/releases)
-[![packages](https://img.shields.io/github/actions/workflow/status/h73212653-code/Velo/packages.yml?style=flat-square&label=deb%20%26%20rpm)](https://github.com/h73212653-code/Velo/actions/workflows/packages.yml)
+[![paquetes](https://img.shields.io/github/actions/workflow/status/h73212653-code/Velo/packages.yml?style=flat-square&label=deb%20%26%20rpm)](https://github.com/h73212653-code/Velo/actions/workflows/packages.yml)
+[![assets verificados](https://img.shields.io/github/actions/workflow/status/h73212653-code/Velo/verify-release.yml?style=flat-square&label=assets%20verificados)](https://github.com/h73212653-code/Velo/actions/workflows/verify-release.yml)
 ![linux](https://img.shields.io/badge/Linux-x86__64-0F172A?style=flat-square)
 ![chromium](https://img.shields.io/badge/Chromium-160-3B82F6?style=flat-square)
-![license](https://img.shields.io/badge/license-MPL--2.0-06B6D4?style=flat-square)
+![licencia](https://img.shields.io/badge/license-MPL--2.0-06B6D4?style=flat-square)
 
 [Instalar](#instalar) · [Documentación](#documentación) · [Estado](#estado-actual) ·
-[Preguntas](#preguntas-frecuentes) · [Hoja de ruta](#hoja-de-ruta) · [English](README.md)
+[Preguntas](#preguntas-frecuentes) · [Contribuir](#contribuir) · [Hoja de ruta](#hoja-de-ruta) ·
+[English](README.md)
 
 </div>
 
-![Velo 1.0 mostrando la página de la release](docs/screenshots/velo-release.png)
+<div align="center">
 
-<p align="center"><sub>Velo 1.0 en Arch Linux (Wayland) · Chromium 160 · Brave Shields · una pestaña · sin extensiones</sub></p>
+<img src="docs/screenshots/velo-release.png" alt="Velo 1.0 mostrando la página de la release" width="880" />
+
+<sub>Velo 1.0 en Arch Linux (Wayland) · Chromium 160 · Brave Shields · una pestaña · sin extensiones</sub>
+
+<br /><br />
+
+<a href="https://github.com/h73212653-code/Velo/releases/latest"><b>Descargar la última release</b></a>
+· AppImage · deb · rpm · Linux x86_64
+
+</div>
 
 ---
 
 ## ¿Qué es Velo?
 
-Velo es un navegador mínimo construido sobre `brave-core`. Conserva el motor
-Chromium y Brave Shields, y elimina el resto: monedero, recompensas, Brave Ads,
-Leo AI, News, Talk, VPN, Tor, Playlist, Speedreader, Wayback Machine, Containers
-y el actualizador de estadísticas. No están escondidos en un ajuste: no están en
-el binario.
+Velo es un navegador Linux hecho de dos piezas: el motor Chromium y Brave
+Shields. Todo lo demás que Brave trae alrededor se elimina al compilar: monedero,
+recompensas, Brave Ads, Leo AI, News, Talk, VPN, Tor, Playlist, Speedreader,
+Wayback Machine, Containers, P3A y el actualizador de estadísticas. No está
+escondido en un ajuste: no está en el binario.
 
 No es un motor nuevo ni un fork con su propio modelo de seguridad. Cada release
 se compila desde un commit concreto de `brave-core`, así que las correcciones de
-Chromium llegan con la base.
+Chromium llegan con la base. Los 39 parches son fragmentos exactos de upstream,
+comprobados contra ese pin.
 
 ## ¿Por qué otro navegador?
 
-Brave es un buen navegador envuelto en muchas cosas que la mayoría nunca pidió.
-Todo eso viaja en el binario y ejecuta código, aunque esté desactivado.
+Brave es un navegador capaz, pero también trae monedero, recompensas, anuncios,
+un asistente de IA, un lector de noticias, una VPN y más. Ese código sigue
+viajando en el binario, junto con los servicios que hay detrás.
 
-Velo conserva las dos piezas que importan —el motor y el bloqueador— y quita el
-ecosistema alrededor. Menos superficie, menos procesos y un navegador que se
-aparta del camino.
+Velo conserva el motor y el bloqueador y quita el ecosistema. Si quieres Rewards,
+Wallet, VPN, Leo o sincronización, usa Brave. Si quieres el navegador sin el
+ecosistema, Velo es para ti.
 
 ## Características principales
 
-| | |
+| Lo que incluye | Lo que no incluye |
 | :--- | :--- |
-| **Chromium** | Compatibilidad web, extensiones y el renderizador de siempre. |
-| **Brave Shields** | El motor real `adblock-rust`, con EasyList, EasyPrivacy, filtros de uBlock y Brave Unbreak. |
-| **Superficie mínima** | Sin monedero, sin recompensas, sin Brave Ads, sin extras de IA, sin servicios del fabricante. |
-| **Perfil separado** | `~/.config/Velo/`, aislado de Brave y Chrome. |
-| **Tu CSS** | `~/.config/Velo/userContent.css`, releído en cada carga. |
-| **Tres formatos** | AppImage, `.deb` y `.rpm` desde una sola compilación. |
+| Motor Chromium | Monedero, Rewards, BAT |
+| Brave Shields (`adblock-rust`) | Brave Ads |
+| Extensiones, Wayland y X11 | Leo AI, News, Talk |
+| Perfil separado y `userContent.css` | VPN, Tor, Playlist, Speedreader |
+| AppImage, `.deb` y `.rpm` | Wayback Machine, Containers, P3A, actualizador de estadísticas |
 
 ## Instalar
 
-Linux x86_64. Elige el formato que encaje con tu sistema. Los nombres de los
-assets son estables, así que estos enlaces siguen funcionando entre releases.
+Linux x86_64. Los tres formatos son el mismo navegador compilado desde el mismo
+árbol; elige el que tu sistema instale de forma nativa. Los nombres de los assets
+son estables, así que estos enlaces siguen funcionando entre releases.
+
+| Formato | Ideal para | Descarga |
+| :--- | :--- | ---: |
+| [`Velo-x86_64.AppImage`](https://github.com/h73212653-code/Velo/releases/latest/download/Velo-x86_64.AppImage) | Cualquier distribución, sin root, sin instalar | 267 MB |
+| [`velo_amd64.deb`](https://github.com/h73212653-code/Velo/releases/latest/download/velo_amd64.deb) | Debian, Ubuntu, Mint, Pop!_OS | 212 MB |
+| [`velo_x86_64.rpm`](https://github.com/h73212653-code/Velo/releases/latest/download/velo_x86_64.rpm) | Fedora, RHEL, openSUSE | 212 MB |
+
+La CI instala y comprueba los paquetes en Debian 12 y Fedora 43; el AppImage se
+prueba en Arch Linux (Wayland).
 
 ### AppImage
+
+Sin root, sin instalación:
 
 ```bash
 curl -fLO https://github.com/h73212653-code/Velo/releases/latest/download/Velo-x86_64.AppImage
@@ -73,6 +97,12 @@ sha256sum -c Velo-x86_64.AppImage.sha256
 chmod +x Velo-x86_64.AppImage
 ./Velo-x86_64.AppImage
 ```
+
+¿No tienes FUSE 2? Ejecuta `./Velo-x86_64.AppImage --appimage-extract-and-run`.
+
+El AppImage depende de los user namespaces no privilegiados: una imagen montada
+no puede usar el helper setuid. Si tu sistema los bloquea, usa el `.deb` o el
+`.rpm` (ver [sandbox.md](docs/sandbox.md)).
 
 ### Debian y Ubuntu (`.deb`)
 
@@ -92,11 +122,12 @@ sha256sum -c velo_x86_64.rpm.sha256
 sudo dnf install ./velo_x86_64.rpm
 ```
 
-Los paquetes **no están firmados** todavía: el checksum prueba integridad, no
-autoría. No hay autoactualizador ni repositorio de distribución, así que una
-release nueva se instala a mano. La guía completa —verificación, desinstalación,
-FUSE, las librerías `t64` de Ubuntu, openSUSE— está en
-[docs/installation.md](docs/installation.md) (en inglés).
+Los paquetes instalan en `/opt/velo`, añaden `/usr/bin/velo` y registran la
+entrada de escritorio. Todavía **no están firmados**: el checksum prueba
+integridad, no autoría. No hay autoactualizador ni repositorio de distribución,
+así que una release nueva se instala a mano. La guía completa —verificación,
+desinstalación, FUSE, las librerías `t64` de Ubuntu, openSUSE— está en
+[docs/installation.md](docs/installation.md).
 
 ## Estado actual
 
@@ -104,17 +135,25 @@ FUSE, las librerías `t64` de Ubuntu, openSUSE— está en
 - Compilado **localmente por el mantenedor**. La CI valida el empaquetado y los
   parches; un workflow aparte instala y prueba los assets publicados. La
   compilación completa de Chromium necesita un runner con 80+ GB y no es algo que
-  un runner alojado pueda hacer. Ver
-  [build.md](docs/build.md#ci-and-runners) (en inglés).
+  un runner alojado pueda hacer. Ver [build.md](docs/build.md#ci-and-runners).
+- **Assets publicados verificados.** `verify-release` descarga los archivos de
+  esta release, los instala en Debian 12 y Fedora 43, ejecuta `dpkg -V`/`rpm -V`,
+  comprueba la entrada de escritorio y el helper del sandbox, prueba el bloqueo y
+  los desinstala. Ver el
+  [workflow](https://github.com/h73212653-code/Velo/actions/workflows/verify-release.yml).
 - **Sin autoactualización.** Solo se soporta la última release; ver
   [maintenance.md](docs/maintenance.md).
 - **Artefactos sin firma.** Solo checksums; ver [security.md](docs/security.md).
 
 ### Números verificados
 
-| **39** | **3/3** | **31** | **671** | **160** |
-| :---: | :---: | :---: | :---: | :---: |
-| parches comprobados contra el pin | URLs de anuncios de terceros bloqueadas, control cargado | librerías de runtime, comparadas con `DT_NEEDED` | archivos y enlaces idénticos en el `.deb` y el `.rpm` | base de Chromium |
+| Comprobación | 1.0.0 |
+| :--- | :--- |
+| Parches | **39**, todos coinciden con el pin |
+| Bloqueo | **3/3** URLs de anuncios de terceros bloqueadas, control cargado |
+| Librerías | **31**, comparadas con `DT_NEEDED` |
+| Paridad | **671** archivos y enlaces idénticos en `.deb` y `.rpm` |
+| Base | **160** de Chromium |
 
 La descarga es de **267 MB** para el AppImage y **212 MB** para cada paquete,
 unos **810 MB** instalados. Son comprobaciones, no resultados comparativos de
@@ -128,10 +167,10 @@ cada fila están en [release-gates.md](docs/release-gates.md) (en inglés).
   reproducen contenido protegido de serie.
 - **Sin sincronización en la nube** ni cuenta de Velo.
 - **Sin actualizaciones automáticas** ni repositorio APT/DNF todavía.
-- **El AppImage no tiene el respaldo del sandbox setuid.** Depende de los
-  user namespaces no privilegiados; ver [sandbox.md](docs/sandbox.md).
-- **Solo Linux x86_64.** Windows llegará después, cuando el proceso de Linux sea
-  rutinario.
+- **El AppImage no tiene el respaldo del sandbox setuid.** Depende de los user
+  namespaces no privilegiados; ver [sandbox.md](docs/sandbox.md).
+- **Solo Linux x86_64.** Windows está planeado para después de que el proceso de
+  releases de Linux sea rutinario.
 - **Sin resultados de rendimiento publicados.** La metodología existe; los
   números no. Ver [benchmarks.md](docs/benchmarks.md).
 
@@ -180,13 +219,14 @@ La documentación técnica está en inglés.
 
 | Versión | Objetivo |
 | :--- | :--- |
-| **1.1** | Firma, AUR, distribución, verificación de releases |
+| **1.1** | Firma, AUR, Flatpak, distribución |
 | **1.2** | Benchmarks medidos, con método y muestras crudas |
 | **1.3** | Documentación, contribuciones, plantillas de issue y PR |
 | **Futuro** | Windows, si el proceso de Linux sigue siendo sostenible |
 
-El plan detallado, con un "Hecho cuando" para cada punto, está en
-[docs/roadmap.md](docs/roadmap.md).
+La verificación de releases ya está en verde para 1.0.0; lo que queda de 1.1 es
+la firma y la distribución. El plan detallado, con un "Hecho cuando" para cada
+punto, está en [docs/roadmap.md](docs/roadmap.md).
 
 ## Contribuir
 
@@ -206,4 +246,6 @@ Construido sobre [Brave](https://github.com/brave/brave-core) y
 [Chromium](https://www.chromium.org/), con `adblock-rust` y listas de filtros de
 los proyectos EasyList y uBlock. Sin afiliación ni respaldo de Brave Software.
 
-Licencia: [MPL-2.0](LICENSE). *Less. But better.*
+## Licencia
+
+Velo se publica bajo la [Mozilla Public License 2.0](LICENSE). *Less. But better.*
