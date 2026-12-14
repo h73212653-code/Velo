@@ -43,7 +43,9 @@ jobs:
       - name: Install flatpak
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder bubblewrap
+          sudo apt-get install -y --no-install-recommends \
+            flatpak flatpak-builder bubblewrap \
+            xvfb dbus xdg-desktop-portal xdg-desktop-portal-gtk
 
       # Ubuntu 23.10+ restricts unprivileged user namespaces to AppArmor-confined
       # processes; zypak (and flatpak --user itself) need them, so lift the
@@ -64,8 +66,13 @@ jobs:
             org.freedesktop.Sdk//25.08 \
             org.chromium.Chromium.BaseApp//25.08
 
+      # The probe runs the browser, so it runs inside the fabricated desktop
+      # session: ci-session.sh starts xdg-desktop-portal on a private session
+      # bus and waits for the Flatpak portal to register before running anything.
       - name: Build, export, install and probe
-        run: ./packaging/flatpak/build.sh
+        env:
+          XDG_CURRENT_DESKTOP: GNOME
+        run: xvfb-run -a dbus-run-session -- packaging/flatpak/ci-session.sh ./packaging/flatpak/build.sh
 
       - name: Check what the installed sandbox contains
         # The runtime shell is the view that matters: it proves the files are
