@@ -25,7 +25,22 @@ fi
 [ -e "${BROWSER}" ] || { echo "[error] no browser at ${BROWSER}" >&2; exit 1; }
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/velo-smoke.XXXXXX")"
-trap 'kill ${SERVER_PID:-0} ${BROWSER_PID:-0} 2>/dev/null || true; rm -rf "${WORK}"' EXIT
+cleanup() {
+  # kill 0 signals the whole process group, so only pass a PID that exists.
+  if [ -n "${SERVER_PID:-}" ]; then kill "${SERVER_PID}" 2>/dev/null || true; fi
+  if [ -n "${BROWSER_PID:-}" ]; then
+    # setsid put the browser in its own process group; killing the group takes
+    # the renderer children with it instead of leaving them writing the profile.
+    kill -TERM -- "-${BROWSER_PID}" 2>/dev/null || true
+    wait "${BROWSER_PID}" 2>/dev/null || true
+  fi
+  # Renderer children can still be writing their profile when the parent exits;
+  # rm -rf then races with them and fails with "Directory not empty". The probe
+  # result is already printed, so cleanup must never turn a pass into a failure.
+  sleep 1
+  rm -rf "${WORK}" 2>/dev/null || true
+}
+trap cleanup EXIT
 
 echo "[info] browser: ${BROWSER}"
 
@@ -94,7 +109,10 @@ case "${BROWSER}" in
   *) APPIMAGETOOL_RUN=() ;;
 esac
 
-"${BROWSER}" "${APPIMAGETOOL_RUN[@]}" "${BROWSER_ARGS[@]}" \
+# Keep the AppImage runtime's extraction directory and Chromium's own temp
+# files inside WORK: the runtime otherwise leaves ~800 MB in $TMPDIR after a
+# killed browser, which is enough to fill /tmp on a small machine.
+setsid env TMPDIR="${WORK}" "${BROWSER}" "${APPIMAGETOOL_RUN[@]}" "${BROWSER_ARGS[@]}" \
   >"${WORK}/browser.log" 2>&1 &
 BROWSER_PID=$!
 
