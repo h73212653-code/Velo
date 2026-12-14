@@ -70,11 +70,13 @@ a documented command.
 
 | Order | Channel | Why |
 | ---: | :--- | :--- |
-| 1 | AUR `velo-bin` ([#3](https://github.com/h73212653-code/Velo/issues/3)) | Uses the existing release assets; no repository to host. |
+| 1 | AUR `velo-browser-bin` ([#3](https://github.com/h73212653-code/Velo/issues/3)) | Uses the existing release assets; no repository to host. `velo-bin` is already an unrelated email client. |
 | 2 | Flatpak ([#4](https://github.com/h73212653-code/Velo/issues/4)) | Updates managed by the runtime; needs the zypak sandbox decision. |
 | 3 | APT/DNF repositories | Only after signed metadata (`InRelease`, `repomd.xml`) can be maintained on a stable URL. |
 | 4 | Windows ([#11](https://github.com/h73212653-code/Velo/issues/11)) | A second pipeline, installer and code-signing certificate. After Linux is routine. |
 
+- [packaging/aur/velo-browser-bin](../packaging/aur/velo-browser-bin/PKGBUILD)
+  is prepared and builds locally with pinned checksums; it is not published.
 - Trim the locale payload ([#1](https://github.com/h73212653-code/Velo/issues/1)):
   `locales/` is roughly 190 MB of the ~810 MB installed tree.
 - Give the AppImage a usable explanation when unprivileged user namespaces are

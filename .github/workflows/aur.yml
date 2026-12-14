@@ -1,0 +1,81 @@
+name: AUR package
+
+# The AUR recipe repackages the published AppImage. This job builds it the way a
+# user would - makepkg as an unprivileged user, on Arch, against the release
+# asset - then installs the result, validates the desktop entry, runs the
+# ad-block probe against the installed browser and removes it again.
+#
+# It does not publish anything: submitting to the AUR needs the maintainer's
+# account and SSH key.
+
+on:
+  push:
+    paths:
+      - "packaging/aur/**"
+      - ".github/workflows/aur.yml"
+  pull_request:
+    paths:
+      - "packaging/aur/**"
+      - ".github/workflows/aur.yml"
+  workflow_dispatch:
+
+jobs:
+  velo-browser-bin:
+    name: velo-browser-bin on Arch
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+
+    steps:
+      # The rolling image must be upgraded before installing anything, otherwise
+      # pacman refuses packages whose dependencies moved.
+      - name: Upgrade the image and install the tools
+        run: |
+          pacman-key --init
+          pacman-key --populate archlinux
+          pacman -Syu --noconfirm --needed git curl ca-certificates desktop-file-utils python3 libarchive
+          pacman -S --noconfirm --needed \
+            alsa-lib at-spi2-core cairo dbus expat gcc-libs glib2 gtk3 libcups \
+            libx11 libxcb libxcomposite libxdamage libxext libxfixes \
+            libxkbcommon libxrandr mesa nss pango systemd-libs
+
+      - uses: actions/checkout@v4
+
+      - name: Build as an unprivileged user
+        run: |
+          useradd -m builder
+          install -d -o builder -g builder /tmp/src /tmp/pkgs
+          chown -R builder:builder "$PWD"
+          runuser -u builder -- bash -c \
+            "cd '$PWD/packaging/aur/velo-browser-bin' && \
+             SRCDEST=/tmp/src PKGDEST=/tmp/pkgs makepkg -f --noconfirm"
+
+      - name: Compare the packaged binary with the released AppImage
+        run: |
+          PKG="$(ls /tmp/pkgs/*.pkg.tar.zst)"
+          bsdtar -xOf "$PKG" .PKGINFO | grep -q '^provides = velo-browser$'
+          bsdtar -xOf "$PKG" .PKGINFO | grep -q '^conflict = velo-browser$'
+          mkdir -p /tmp/pkg /tmp/app
+          bsdtar -xf "$PKG" -C /tmp/pkg
+          ( cd /tmp/app && /tmp/src/Velo-x86_64.AppImage --appimage-extract >/dev/null )
+          expected="$(sha256sum /tmp/app/squashfs-root/usr/bin/velo | cut -d' ' -f1)"
+          actual="$(sha256sum /tmp/pkg/opt/velo-browser-bin/velo | cut -d' ' -f1)"
+          echo "AppImage payload: ${expected}"
+          echo "Packaged binary:  ${actual}"
+          [ "$expected" = "$actual" ]
+          test -s /tmp/pkg/opt/velo-browser-bin/velo-filter-lists/easylist.txt
+
+      - name: Install, validate and probe the package
+        run: |
+          PKG="$(ls /tmp/pkgs/*.pkg.tar.zst)"
+          pacman -U --noconfirm "$PKG"
+          desktop-file-validate /usr/share/applications/velo-browser.desktop
+          velo-browser --version
+          ls -l /usr/bin/velo-browser /opt/velo-browser-bin/velo
+          ./scripts/smoke-test.sh /usr/bin/velo-browser
+
+      - name: Remove it and check that it is gone
+        run: |
+          pacman -R --noconfirm velo-browser-bin
+          test ! -e /opt/velo-browser-bin
+          test ! -e /usr/bin/velo-browser
