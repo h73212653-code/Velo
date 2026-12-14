@@ -20,12 +20,25 @@ if [ "$#" -eq 0 ]; then
   exit 2
 fi
 
-command -v xdg-desktop-portal >/dev/null || {
-  echo "[error] xdg-desktop-portal not installed" >&2
+# Ubuntu ships the portal as /usr/libexec/xdg-desktop-portal with no PATH entry
+# (only the D-Bus service file knows where it is), so look for it instead of
+# trusting command -v.
+PORTAL_BIN=""
+for candidate in \
+  "$(command -v xdg-desktop-portal 2>/dev/null || true)" \
+  /usr/libexec/xdg-desktop-portal \
+  /usr/lib/xdg-desktop-portal; do
+  if [ -n "${candidate}" ] && [ -x "${candidate}" ]; then
+    PORTAL_BIN="${candidate}"
+    break
+  fi
+done
+if [ -z "${PORTAL_BIN}" ]; then
+  echo "[error] xdg-desktop-portal binary not found" >&2
   exit 1
-}
+fi
 
-xdg-desktop-portal >/dev/null 2>&1 &
+"${PORTAL_BIN}" >/dev/null 2>&1 &
 PORTAL=$!
 
 ok=""
