@@ -89,19 +89,24 @@ is documented.
 
 **Goal:** replace adjectives with measurements.
 
-- Publish PSS, idle CPU, startup time, installed size, download size and process
-  count, with the method and raw samples
+- The first baseline is published in [benchmarks.md](benchmarks.md#results-baseline-2026-12-14):
+  PSS, process count and idle CPU for 1 and 3 blank tabs, five runs each, with
+  raw samples. It is an idle-footprint measurement, not a speed claim.
+- Still missing: startup, page-load, installed size comparison, a real-page
+  workload and a quieter host for the CPU column
   ([#6](https://github.com/h73212653-code/Velo/issues/6)).
 - Compare Velo against **Brave from the same `brave-core` pin**, with equivalent
   Shields settings, and Chromium from the same upstream revision as an
   independent reference. Firefox is an additional reference, not a same-engine
-  comparison.
+  comparison. The published Brave build reports `160.1.103.27` against Velo's
+  `160.1.103.0`; that patch difference is a limitation, not a controlled
+  variable.
 - Measure first, optimize second. Do not trade the sandbox or Shields for a
   number.
 
-**Done when:** [benchmarks.md](benchmarks.md) contains real results, hardware and
-versions, and the README links to them without repeating a claim the page does
-not support.
+**Done when:** [benchmarks.md](benchmarks.md) contains real results for memory,
+CPU and startup, hardware and versions, and the README links to them without
+repeating a claim the page does not support.
 
 ## 6. Documentation and contributions
 

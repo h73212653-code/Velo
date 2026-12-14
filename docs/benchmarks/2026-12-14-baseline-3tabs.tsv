@@ -1,0 +1,11 @@
+browser	run	pss_mb	processes	idle_cpu_pct
+Velo	1	367	11	0.8
+Velo	2	366	11	0.8
+Velo	3	353	11	1.0
+Velo	4	366	11	1.0
+Velo	5	363	11	1.0
+Brave	1	406	11	0.4
+Brave	2	406	11	0.4
+Brave	3	405	11	0.2
+Brave	4	402	11	0.2
+Brave	5	411	11	0.4

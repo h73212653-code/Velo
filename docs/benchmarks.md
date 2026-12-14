@@ -15,11 +15,11 @@ how `scripts/bench-ram.sh` works and how to get numbers you can trust.
 The script prints a median table:
 
 ```
-| Browser | PSS (MB) | Processes |
-| :--- | ---: | ---: |
-| Velo | 412 | 12 |
-| Brave | 468 | 16 |
-| Firefox | 390 | 9 |
+| Browser | PSS (MB) | Processes | Idle CPU (%) |
+| :--- | ---: | ---: | ---: |
+| Velo | 412 | 12 | 0.4 |
+| Brave | 468 | 16 | 0.3 |
+| Firefox | 390 | 9 | 0.6 |
 ```
 
 (The numbers above are an example of the output format, not a published result.)
@@ -42,10 +42,12 @@ renderers, and avoids matching unrelated browsers you have open.
 For every browser and every run:
 
 1. Creates a fresh profile in `$TMPDIR/velo-bench`.
-2. Starts the browser with `setsid` and `VELO_BENCH_TAG=<unique>`.
+2. Starts the browser with `setsid` and a unique profile path.
 3. Waits `--wait` seconds for the page load and background work to settle.
-4. Sums `/proc/<pid>/smaps_rollup` → `Pss` for all processes with that tag.
-5. Kills the whole process group and deletes the profile.
+4. Sums `/proc/<pid>/smaps_rollup` → `Pss` for the browser tree and any process
+   still pointing at that profile.
+5. Samples `utime + stime` over `--cpu-wait` seconds and reports idle CPU.
+6. Kills the whole process group and deletes the profile.
 
 Then it takes the **median** of the runs. Raw samples are written to a TSV file
 (`--out samples.tsv`) so you can inspect variance.
@@ -71,15 +73,15 @@ without a blocker" is two variables, not one.
 | :--- | :--- |
 | PSS | `scripts/bench-ram.sh` (median of 3–5 runs, raw samples kept). |
 | Processes | The same script prints the process count. |
-| Idle CPU | Sample `%CPU` after the settle time, same interval for every browser. |
+| Idle CPU | Sample `utime + stime` over a fixed interval after the settle time; run it on a quiet host and publish the load average with the number. |
 | Startup | Wall-clock time from launch to a fixed page being ready; same page, same profile state. |
 | Installed size | `du -sh` on the install tree or the package's installed size. |
 | Download size | `ls -l` on the exact asset a user downloads, not the uncompressed tree. |
 
-The script currently automates PSS and the process count. CPU, startup and
-download size are recorded by hand in the results table until they are scripted;
-issue [#6](https://github.com/h73212653-code/Velo/issues/6) tracks the published
-set. Measure first, optimize second.
+The script automates PSS, the process count and idle CPU. Startup and download
+size are still recorded by hand in the results table. Issue
+[#6](https://github.com/h73212653-code/Velo/issues/6) tracks the published set.
+Measure first, optimize second.
 
 ## Fair comparison checklist
 
@@ -122,6 +124,62 @@ kill %1
 
 `kwin_wayland` is part of KDE Plasma. Any compositor with a virtual/headless
 output works; the point is that all browsers render on the same display server.
+
+## Results: baseline, 2026-12-14
+
+The first published measurement uses blank tabs: it measures the browser's idle
+footprint, not page-load speed. Raw samples are in
+[1 tab](benchmarks/2026-12-14-baseline-1tab.tsv) and
+[3 tabs](benchmarks/2026-12-14-baseline-3tabs.tsv).
+
+### Environment
+
+| | |
+| :--- | :--- |
+| CPU | Intel Core i7-10510U, 4 cores / 8 threads |
+| RAM | 15 GiB |
+| GPU | Intel UHD Graphics (CometLake-U) |
+| OS | Arch Linux, kernel 7.3.8 |
+| Session | nested KWin 6.8.4, Wayland, 1280×800 |
+| Velo | 160.1.103.0, `velo` from the published 1.0.0 AppImage and `.deb` (payload `sha256:e513913a…`, BuildID `5ed08f45…`) |
+| Brave | 1.103.27 Nightly, binary reports 160.1.103.27 (`brave-browser-nightly_1.103.27_amd64` zip) |
+| Settings | fresh profile, no extensions, each browser's own default blocker active (Brave Shields Standard, Velo's bundled lists), `--disable-sync --disable-background-networking` |
+| Runs | 5 per browser and workload, 20 s settle, 5 s CPU sample, median |
+| Host load | 6.3–7.3 on 8 threads during the runs |
+
+Both binaries are Chromium `160.1.103.x`. Velo is the exact file users download:
+the stripped `velo` inside the published AppImage and `.deb` is the same build
+(BuildID `5ed08f45…`) as the `out/Release` binary that was measured, and the
+AppImage and `.deb` digests match the release assets. Brave's `v1.103.27` build
+is the closest same-engine reference available. It reports Chromium
+`160.1.103.27` while Velo reports `160.1.103.0`: same `160.1.103` branch, not a
+byte-identical build. Treat that patch difference as a limitation, not as a
+controlled version experiment.
+
+### Median results
+
+| Tabs | Browser | PSS (MB) | Processes |
+| ---: | :--- | ---: | ---: |
+| 1 | Velo | 327 | 9 |
+| 1 | Brave | 401 | 9 |
+| 3 | Velo | 366 | 11 |
+| 3 | Brave | 406 | 11 |
+
+### What this says
+
+- With one blank tab, Velo's median PSS is 327 MB against Brave's 401 MB: 74 MB
+  lower, about 18%.
+- With three blank tabs, Velo is at 366 MB against 406 MB: 40 MB lower, about
+  10%.
+- The process count is the same in both workloads.
+- Idle CPU was sampled and kept in the raw TSVs, but **no CPU result is
+  published**: the host was busy (load average 6.3–7.3 on 8 threads, plus a
+  software-rendered nested compositor), which is not a fair CPU environment.
+  Issue [#6](https://github.com/h73212653-code/Velo/issues/6) tracks a quiet-host
+  CPU measurement.
+- This is an idle baseline. It does not measure startup, page-load speed, video,
+  a many-tab workload or a full desktop session. None of those numbers are
+  claimed.
 
 ## Publishing results
 

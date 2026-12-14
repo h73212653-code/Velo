@@ -166,9 +166,19 @@ librerías `t64` de Ubuntu, openSUSE— está en
 
 La descarga es de **267 MB** para el AppImage y **212 MB** para cada paquete,
 unos **810 MB** instalados. Son comprobaciones, no resultados comparativos de
-rendimiento. No hay ninguna afirmación publicada de RAM o CPU hasta que
-[benchmarks.md](docs/benchmarks.md) tenga números medidos. Los comandos detrás de
-cada fila están en [release-gates.md](docs/release-gates.md) (en inglés).
+rendimiento.
+
+### Línea base medida
+
+Cinco pasadas por navegador el 2026-12-14, con pestañas en blanco y la misma
+sesión Wayland: Velo usó **327 MB** de PSS con una pestaña y **366 MB** con tres;
+Brave `1.103.27` usó **401 MB** y **406 MB**. El número de procesos fue igual (9
+y 11). Es una medida de huella en reposo, **no una afirmación de velocidad**; no
+se publican cifras de arranque ni de carga de página. Método, hardware,
+limitaciones y muestras crudas en
+[benchmarks.md](docs/benchmarks.md#results-baseline-2026-12-14) (en inglés). Los
+comandos detrás de cada fila verificada están en
+[release-gates.md](docs/release-gates.md).
 
 ## Limitaciones
 
@@ -180,8 +190,9 @@ cada fila están en [release-gates.md](docs/release-gates.md) (en inglés).
   namespaces no privilegiados; ver [sandbox.md](docs/sandbox.md).
 - **Solo Linux x86_64.** Windows está planeado para después de que el proceso de
   releases de Linux sea rutinario.
-- **Sin resultados de rendimiento publicados.** La metodología existe; los
-  números no. Ver [benchmarks.md](docs/benchmarks.md).
+- **Solo hay una línea base de memoria en reposo.** El arranque, la carga de
+  página y las cargas reales todavía no se miden; la comparación de PSS en reposo
+  está en [benchmarks.md](docs/benchmarks.md#results-baseline-2026-12-14).
 
 ## Preguntas frecuentes
 
@@ -217,7 +228,7 @@ Linux sea rutinario; ver la [hoja de ruta](docs/roadmap.md).
 | [Sandbox](docs/sandbox.md) | Qué sandbox usa cada formato y la limitación del AppImage. |
 | [Privacidad](docs/privacy.md) | Qué se elimina y qué sigue usando la red. |
 | [Seguridad](docs/security.md) | Versiones soportadas, divulgación, firmas. |
-| [Benchmarks](docs/benchmarks.md) | Método y reglas de comparación; resultados cuando se midan. |
+| [Benchmarks](docs/benchmarks.md) | Método, primeros resultados y muestras crudas. |
 | [Compilación](docs/build.md) | Requisitos, parches, GN, empaquetado, runners. |
 | [Release gates](docs/release-gates.md) | El comando detrás de cada afirmación de la release. |
 | [Hoja de ruta](docs/roadmap.md) | Lo que viene y lo que deliberadamente no se planea. |
@@ -229,7 +240,7 @@ La documentación técnica está en inglés.
 | Versión | Objetivo |
 | :--- | :--- |
 | **1.1** | AUR, Flatpak, distribución |
-| **1.2** | Benchmarks medidos, con método y muestras crudas |
+| **1.2** | Arranque, CPU y benchmarks con páginas reales |
 | **1.3** | Documentación, contribuciones, plantillas de issue y PR |
 | **Futuro** | Windows, si el proceso de Linux sigue siendo sostenible |
 

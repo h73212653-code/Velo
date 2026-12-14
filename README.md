@@ -163,9 +163,17 @@ openSUSE — is in [docs/installation.md](docs/installation.md).
 
 The download is **267 MB** for the AppImage and **212 MB** for each package,
 about **810 MB** installed. These are checks, not comparative performance
-results. There is no published RAM or CPU claim until
-[benchmarks.md](docs/benchmarks.md) contains measured numbers. The commands behind
-every row are in [release-gates.md](docs/release-gates.md).
+results.
+
+### Measured baseline
+
+Five runs per browser on 2026-12-14, blank tabs, same Wayland session: Velo used
+**327 MB** PSS with one tab and **366 MB** with three; Brave `1.103.27` used
+**401 MB** and **406 MB**. Process counts were equal (9 and 11). This is an idle
+footprint measurement, **not a speed claim**; startup and page-load numbers are
+not published. Method, hardware, caveats and raw samples are in
+[benchmarks.md](docs/benchmarks.md#results-baseline-2026-12-14). The commands
+behind every verified row are in [release-gates.md](docs/release-gates.md).
 
 ## Limitations
 
@@ -177,8 +185,9 @@ every row are in [release-gates.md](docs/release-gates.md).
   namespaces; see [sandbox.md](docs/sandbox.md).
 - **Linux x86_64 only.** Windows is planned after the Linux release process is
   routine.
-- **No published performance results yet.** The methodology exists; the numbers
-  do not. See [benchmarks.md](docs/benchmarks.md).
+- **Only an idle memory baseline is published.** Startup, page-load and
+  real-workload numbers are not measured yet; the idle PSS comparison is in
+  [benchmarks.md](docs/benchmarks.md#results-baseline-2026-12-14).
 
 ## FAQ
 
@@ -214,7 +223,7 @@ see the [roadmap](docs/roadmap.md).
 | [Sandbox](docs/sandbox.md) | Which sandbox each format uses, and the AppImage limitation. |
 | [Privacy](docs/privacy.md) | What is compiled out and what still uses the network. |
 | [Security](docs/security.md) | Supported versions, disclosure, signatures. |
-| [Benchmarks](docs/benchmarks.md) | Method and comparison rules; results when measured. |
+| [Benchmarks](docs/benchmarks.md) | Method, first baseline results and raw samples. |
 | [Build](docs/build.md) | Requirements, patches, GN, packaging, runners. |
 | [Release gates](docs/release-gates.md) | The command behind every release claim. |
 | [Roadmap](docs/roadmap.md) | What comes next, and what is deliberately not planned. |
@@ -224,7 +233,7 @@ see the [roadmap](docs/roadmap.md).
 | Version | Goal |
 | :--- | :--- |
 | **1.1** | AUR, Flatpak, distribution |
-| **1.2** | Measured benchmarks, with method and raw samples |
+| **1.2** | Startup, CPU and real-page benchmarks |
 | **1.3** | Documentation, contributions, issue and PR templates |
 | **Future** | Windows, if the Linux process stays sustainable |
 
