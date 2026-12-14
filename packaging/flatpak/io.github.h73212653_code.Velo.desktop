@@ -1,0 +1,24 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Velo
+GenericName=Web Browser
+Comment=Minimal browser with Brave Shields
+Exec=velo %U
+TryExec=velo
+Terminal=false
+X-MultipleArgs=false
+Icon=io.github.h73212653_code.Velo
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml_xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
+StartupWMClass=velo;io.github.h73212653_code.Velo;
+Actions=new-window;new-private-window;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=velo --new-window
+
+[Desktop Action new-private-window]
+Name=New Private Window
+Exec=velo --incognito

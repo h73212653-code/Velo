@@ -18,3 +18,6 @@ __pycache__/
 .gcs_entries
 dist/
 scripts/__pycache__/
+# flatpak-builder writes this into the working directory when it is run without
+# --state-dir; packaging/flatpak/build.sh points it at dist/ on purpose.
+.flatpak-builder/

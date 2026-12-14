@@ -1,0 +1,74 @@
+app-id: io.github.h73212653_code.Velo
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+base: org.chromium.Chromium.BaseApp
+base-version: '25.08'
+command: velo
+# The payload carries its own locales/ directory next to the binary, so there is
+# nothing for the locale splitter to move.
+separate-locales: false
+build-options:
+  no-debuginfo: true
+
+# The browser's own sandbox is replaced by the Flatpak one: cobalt (from the
+# Chromium BaseApp) starts zypak, which redirects Chromium's sandbox helper into
+# flatpak-spawn. That needs flatpak 1.8.2 for the expose-pids spawn strategy.
+#
+# Permissions are deliberately narrow: no home access, no host filesystem. The
+# profile lives in ~/.var/app/io.github.h73212653_code.Velo and only the
+# Downloads directory is shared, so "save as" lands somewhere a user can find.
+finish-args:
+  - --require-version=1.8.2
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --socket=cups
+  - --device=dri
+  - --filesystem=xdg-download
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.freedesktop.FileManager1
+  - --talk-name=org.freedesktop.ScreenSaver
+  - --talk-name=org.gnome.SessionManager
+  - --own-name=org.mpris.MediaPlayer2.velo.*
+
+modules:
+  # Pinned by tag and commit. The Makefile installs into $(FLATPAK_DEST), so the
+  # build is just make and make install - no configure, no meson.
+  - name: zypak
+    buildsystem: simple
+    build-commands:
+      - make
+      - make install
+    sources:
+      - type: git
+        url: https://github.com/refi64/zypak
+        tag: v2025.09
+        commit: 693a71c5ffa80ec9c9ce2ae03b1ccc493c698e53
+
+  - name: velo
+    buildsystem: simple
+    build-commands:
+      - sh install-payload.sh
+    sources:
+      # The published .deb, so the Flatpak carries the same 671-file payload the
+      # CI installs and verifies with dpkg. Velo is x86_64 only, so no other
+      # architecture has a source to build from.
+      - type: file
+        url: https://github.com/h73212653-code/Velo/releases/download/v1.0.0/velo_amd64.deb
+        sha256: c05a6445437d42a1e68516f3b01e3da9e5ac82ec7d4135f55f2ff060b8ff530c
+        dest-filename: velo.deb
+        only-arches: [x86_64]
+      - type: file
+        path: install-payload.sh
+      - type: file
+        path: velo.sh
+      - type: file
+        path: cobalt.ini
+      - type: file
+        path: io.github.h73212653_code.Velo.desktop
+      - type: file
+        path: io.github.h73212653_code.Velo.metainfo.xml

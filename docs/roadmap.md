@@ -77,6 +77,10 @@ a documented command.
 
 - [packaging/aur/velo-browser-bin](../packaging/aur/velo-browser-bin/PKGBUILD)
   is prepared and builds locally with pinned checksums; it is not published.
+- [packaging/flatpak](../packaging/flatpak/io.github.h73212653_code.Velo.yaml)
+  builds on the Chromium BaseApp, installs from a local remote, starts with the
+  Flatpak sandbox (verified, not assumed) and blocks ads inside it; it is not on
+  Flathub yet. See [packaging/README.md](../packaging/README.md#flatpak).
 - Trim the locale payload ([#1](https://github.com/h73212653-code/Velo/issues/1)):
   `locales/` is roughly 190 MB of the ~810 MB installed tree.
 - Give the AppImage a usable explanation when unprivileged user namespaces are

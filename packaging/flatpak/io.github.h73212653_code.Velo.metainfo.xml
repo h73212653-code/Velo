@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.h73212653_code.Velo</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MPL-2.0</project_license>
+  <name>Velo</name>
+  <summary>Minimal web browser with Brave Shields</summary>
+  <description>
+    <p>Velo blocks ads, trackers and fingerprinting with Brave Shields and ships
+    its filter lists, so a new profile starts blocking immediately. No crypto, no
+    AI features, no telemetry, no browser ads: Chromium plus Brave Shields and
+    nothing else.</p>
+    <p>This package installs the payload of the upstream release and runs it
+    through the Flatpak sandbox with zypak instead of Chromium's own. It has no
+    Widevine, so Netflix, Spotify and similar services do not play protected
+    content, and it has no cloud sync.</p>
+  </description>
+  <categories>
+    <category>Network</category>
+    <category>WebBrowser</category>
+  </categories>
+  <keywords>
+    <keyword>browser</keyword>
+    <keyword>web</keyword>
+    <keyword>adblock</keyword>
+    <keyword>privacy</keyword>
+  </keywords>
+  <url type="homepage">https://github.com/h73212653-code/Velo</url>
+  <url type="bugtracker">https://github.com/h73212653-code/Velo/issues</url>
+  <url type="help">https://github.com/h73212653-code/Velo/blob/main/README.md</url>
+  <launchable type="desktop-id">io.github.h73212653_code.Velo.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/h73212653-code/Velo/main/docs/screenshots/velo-release.png</image>
+      <caption>Velo blocking the release page with the filter lists it ships</caption>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="1.0.0" date="2026-12-13">
+      <description>
+        <p>First Flatpak of the 1.0.0 release: the same payload as the .deb, with
+        ad blocking verified by a headless smoke test.</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

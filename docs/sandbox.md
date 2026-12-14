@@ -20,7 +20,7 @@ AppArmor restriction on unconfined binaries.
 | :--- | :--- | :--- | :--- |
 | `.deb` / `.rpm` | Yes, when the kernel allows it | `/opt/velo/chrome-sandbox`, `4755 root` | Both mechanisms available. The browser starts on distributions with or without unprivileged user namespaces. |
 | AppImage | Yes, when the kernel allows it | **No** | A mounted AppImage cannot honour the setuid bit, so there is no fallback. On systems that block unprivileged user namespaces, the AppImage cannot start a sandboxed browser. |
-| Flatpak (planned) | Yes, plus zypak | **No, by design** | The Flatpak sandbox replaces the setuid model; see [#4](https://github.com/h73212653-code/Velo/issues/4). |
+| Flatpak | **Replaced by the Flatpak sandbox** | **No, by design** | Chromium's sandbox is redirected into a nested `bubblewrap` by zypak, so no setuid helper is used or needed. See [packaging/README.md](../packaging/README.md#flatpak) and [#4](https://github.com/h73212653-code/Velo/issues/4). |
 
 ### Why the helper is called `chrome-sandbox`
 

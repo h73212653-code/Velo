@@ -58,3 +58,62 @@ git push
 
 Only after the package is in the AUR and installs from there should
 `docs/installation.md` and the README list it as an installation method.
+
+## Flatpak
+
+Status: **built, installed from a local remote, probed and sandbox-verified; not
+submitted to Flathub yet.**
+
+- App ID `io.github.h73212653_code.Velo`, base `org.chromium.Chromium.BaseApp`
+  25.08 — the same base upstream Chromium and Brave use on Flathub, which is
+  where `cobalt` (the shared Chromium launcher) and the portal helpers come
+  from. `zypak` v2025.09 is pinned by commit and built with plain `make`: its
+  `configure` script is a no-op and there is no meson file.
+- The payload is the published `velo_amd64.deb`, pinned by SHA-256, unpacked
+  with `ar` + `tar` (no dpkg needed) into **`/app/velo`**, the layout the
+  Chromium BaseApp expects. It must not go to `/app/extra`: that is where
+  flatpak mounts extension directories, and content installed there is not what
+  the running app sees.
+- `cobalt.ini` sets `ExposePids=required`, like Brave, so the package fails
+  instead of silently degrading on a host without unprivileged user
+  namespaces. The file is parsed by GLib's keyfile reader, which does not
+  accept `;` comments — only bare lines.
+- The Flatpak sandbox replaces Chromium's setuid one, and that is checked, not
+  assumed: `build.sh` starts the installed app headless and requires a
+  `zypak-helper child` bubblewrap, `Seccomp: 2` and `CapEff: 0` on the browser
+  child.
+- Permissions are deliberately narrow: no home access — only `xdg-download` —
+  plus network, IPC, dri, pulseaudio, cups, wayland with X11 fallback, and six
+  D-Bus names. The profile lives in `~/.var/app/io.github.h73212653_code.Velo`.
+  Like the `.deb`, it ships no Widevine.
+- `build.sh` builds with `flatpak-builder` (or `org.flatpak.Builder`), exports
+  to `dist/flatpak/repo`, adds it as the **unsigned** local remote `velo-local`
+  (a directory repo has no summary signature, so the remote needs
+  `--no-gpg-verify`), installs from it with `--user`, prints the version from
+  inside the sandbox, runs the ad-block probe against it and checks the sandbox.
+
+Verified locally on 2026-12-14 with the exported build of the 1.0.0 asset:
+
+- `flatpak info` reports version `1.0.0`; inside the sandbox,
+  `velo --version` prints `160.1.103.0`.
+- `scripts/smoke-test.sh` against the installed sandbox: 3/3 ad URLs blocked.
+- Sandbox check passed on repeated launches: nested bubblewrap present,
+  `Seccomp=2`, `CapEff=0000000000000000`, `exe: /app/velo/velo`.
+- `appstreamcli compose` accepted the metainfo and desktop entry during the
+  finish stage (7 icon sizes, screenshot, `<release version="1.0.0">`).
+
+```bash
+./packaging/flatpak/build.sh              # build, install from local remote, probe
+flatpak run io.github.h73212653_code.Velo  # the browser, sandboxed
+```
+
+Known flakes: the 1.0.0 binary carries fatal DCHECKs
+([#13](https://github.com/h73212653-code/Velo/issues/13)); one launch in about
+six aborts in `thread_restrictions.cc` on the power-monitor D-Bus path, so the
+sandbox check retries four launches before declaring a failure.
+
+Flathub submission is the remaining step: a `flathub` pull request with this
+directory. The runtime pin (25.08, not the 26.08 the upstream Chromium manifest
+already moved to) must match a runtime Flathub actually publishes, and the
+screenshot URL in the metainfo must be stable. Only after Flathub accepts should
+`docs/installation.md` and the README list Flatpak as an installation method.

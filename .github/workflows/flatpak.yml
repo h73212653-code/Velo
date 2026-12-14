@@ -1,0 +1,103 @@
+name: Flatpak package
+
+# The Flatpak recipe installs the published .deb payload into /app and runs it
+# through the Flatpak sandbox with zypak, so the thing worth testing is the
+# installed sandbox: this job builds the manifest, exports it to a local
+# repository, installs it from that repository the way a user would, and runs the
+# ad-block probe against the running browser.
+#
+# It does not publish to Flathub. The repo stays a directory under dist/ and the
+# install is --user, so a green run proves the manifest works, not that Flathub
+# accepted it.
+
+on:
+  push:
+    paths:
+      - "packaging/flatpak/**"
+      - "scripts/smoke-test.sh"
+      - "scripts/adblock-probe.html"
+      - "config/velo.version"
+      - ".github/workflows/flatpak.yml"
+  pull_request:
+    paths:
+      - "packaging/flatpak/**"
+      - "scripts/smoke-test.sh"
+      - "scripts/adblock-probe.html"
+      - "config/velo.version"
+      - ".github/workflows/flatpak.yml"
+  workflow_dispatch:
+
+jobs:
+  flatpak:
+    name: Flatpak on a local remote
+    runs-on: ubuntu-24.04
+
+    env:
+      APP_ID: io.github.h73212653_code.Velo
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Ubuntu ships flatpak in the archive; 1.10 is well past the 1.8.2 the
+      # manifest requires for zypak's expose-pids spawn strategy.
+      - name: Install flatpak
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder bubblewrap
+
+      # Ubuntu 23.10+ restricts unprivileged user namespaces to AppArmor-confined
+      # processes; zypak (and flatpak --user itself) need them, so lift the
+      # restriction for the job. On kernels without the knob this does nothing.
+      - name: Allow unprivileged user namespaces
+        run: |
+          if [ "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" = 1 ]; then
+            echo 'kernel.apparmor_restrict_unprivileged_userns=0' | sudo tee /etc/sysctl.d/99-velo-userns.conf
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+
+      # --user keeps everything in the job's HOME, which is also what
+      # packaging/flatpak/build.sh expects.
+      - name: Install the runtime, the SDK and the Chromium base app
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub \
+            org.freedesktop.Sdk//25.08 \
+            org.chromium.Chromium.BaseApp//25.08
+
+      - name: Build, export, install and probe
+        run: ./packaging/flatpak/build.sh
+
+      - name: Check what the installed sandbox contains
+        # The runtime shell is the view that matters: it proves the files are
+        # where the browser will look for them, not just where the build put
+        # them. flatpak info has no file listing on Ubuntu 24.04.
+        run: |
+          flatpak run --command=sh "${APP_ID}" -c '
+            test -x /app/velo/velo
+            test -f /app/velo/velo-filter-lists/easylist.txt
+            test -f /app/velo/locales/en-US.pak
+            test -x /app/bin/velo
+            test -f /app/etc/cobalt.ini
+            test -f /app/share/applications/'"$APP_ID"'.desktop
+            test -f /app/share/metainfo/'"$APP_ID"'.metainfo.xml
+            test -f /app/share/licenses/'"$APP_ID"'/LICENSE
+            ls -l /app/velo/velo /app/bin/velo
+          '
+
+      - name: Update the app from the same remote
+        # The point of a repository is that an update is an update, not a new
+        # download by hand. Nothing has changed here, so flatpak should report
+        # that the app is already in its newest version.
+        run: flatpak update --user -y "${APP_ID}"
+
+      - name: Remove it
+        run: |
+          flatpak uninstall --user -y "${APP_ID}"
+          flatpak remote-delete --user velo-local
+
+      - name: Keep the manifest and the build log on failure
+        if: failure()
+        run: |
+          mkdir -p "${RUNNER_TEMP}/flatpak"
+          cp -a packaging/flatpak "${RUNNER_TEMP}/flatpak/" || true
+          tail -n 200 dist/flatpak/state/log || true

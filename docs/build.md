@@ -60,6 +60,20 @@ services, set the product name, and use a lean release configuration
 (`is_component_build = false`, `symbol_level = 0`, `enable_reporting = false`).
 The result is not an official Chromium build; that is deliberate.
 
+### Assertions are on, and that is a known problem
+
+`is_official_build = false` has a side effect nobody chose on purpose: Chromium
+computes `dcheck_always_on = (build_with_chromium && !is_official_build)`, so
+every C++ file of the shipped binary is compiled with `-DDCHECK_ALWAYS_ON=1`
+(108 occurrences in `out/Release/toolchain.ninja`). Debug assertions are fatal.
+One headless launch of the 1.0.0 payload aborted in
+`base/threading/thread_restrictions.cc:62` on the power-monitor D-Bus path, a
+race that an official build only logs. This is tracked in
+[#13](https://github.com/h73212653-code/Velo/issues/13): the fix is
+`dcheck_always_on = false`, not `is_official_build = true`, because the latter
+would also re-enable ThinLTO and PGO, which the low-RAM build host cannot do.
+Until a rebuild, every 1.0.0 asset is a release build with assertions enabled.
+
 The Linux binary is named `velo`. The sandbox helper is built as `velo_sandbox`
 and installed as `chrome-sandbox`, because Chromium looks for the latter name.
 See [sandbox.md](sandbox.md).
