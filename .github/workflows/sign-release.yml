@@ -1,0 +1,137 @@
+name: Sign release checksums
+
+# Keyless Sigstore signing. There is no private key in this repository: Fulcio
+# issues a short-lived certificate to this workflow's GitHub OIDC identity and
+# the signature is recorded in the public transparency log. The signature covers
+# `checksums.txt`, which in turn covers every binary in the release.
+#
+# Run it on the tag ref so the certificate names that tag:
+#   gh workflow run sign-release.yml -f tag=v1.0.0 --ref v1.0.0
+#
+# On a published release it runs automatically. It dispatches verify-release
+# only after the bundle is uploaded, so verification can require a signature.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to sign, for example v1.0.0."
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  id-token: write
+  actions: write
+
+concurrency:
+  group: sign-release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    name: Sign ${{ github.event.release.tag_name || inputs.tag }} with cosign
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Resolve the release tag
+        id: tag
+        env:
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG:-${EVENT_TAG}}"
+          case "${tag}" in
+            v*) ;;
+            *) echo "::error::expected a release tag such as v1.0.0, got '${tag}'"; exit 1 ;;
+          esac
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+          echo "[info] signing the checksums of ${tag}"
+
+      - name: Download the published checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p signed
+          gh release download "${TAG}" --pattern checksums.txt --dir signed --clobber
+          cat signed/checksums.txt
+
+      - name: Check the checksums against the release API
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" > release.json
+          python3 - <<'PY'
+          import json
+          import sys
+
+          release = json.load(open("release.json"))
+          assets = {a["name"]: (a.get("digest") or "") for a in release.get("assets", [])}
+          ok = True
+          for line in open("signed/checksums.txt"):
+              line = line.strip()
+              if not line:
+                  continue
+              digest, name = line.split(maxsplit=1)
+              name = name.lstrip("*")
+              actual = assets.get(name, "")
+              if actual != f"sha256:{digest}":
+                  print(f"[fail] {name}: checksums say {digest}, release API says {actual or 'missing'}")
+                  ok = False
+              else:
+                  print(f"[ok] {name}")
+          sys.exit(0 if ok else 1)
+          PY
+
+      - name: Install cosign
+        env:
+          COSIGN_VERSION: v3.1.6
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /usr/local/bin/cosign \
+            "https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}/cosign-linux-amd64"
+          chmod +x /usr/local/bin/cosign
+          cosign version
+
+      - name: Sign checksums.txt with the workflow identity
+        run: |
+          set -euo pipefail
+          cosign sign-blob --yes --bundle signed/checksums.txt.bundle signed/checksums.txt
+          ls -l signed/checksums.txt.bundle
+
+      - name: Verify the new bundle before uploading it
+        run: |
+          set -euo pipefail
+          identity="https://github.com/${GITHUB_WORKFLOW_REF}"
+          echo "[info] certificate identity: ${identity}"
+          cosign verify-blob \
+            --bundle signed/checksums.txt.bundle \
+            --certificate-identity "${identity}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            signed/checksums.txt
+
+      - name: Upload the bundle to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release upload "${TAG}" signed/checksums.txt.bundle --clobber
+          gh release view "${TAG}" --json assets \
+            --jq '.assets[] | select(.name == "checksums.txt.bundle") | [.name, .size] | @tsv'
+
+      - name: Start the verification gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh workflow run verify-release.yml -f tag="${TAG}" --ref main
+          echo "[info] dispatched verify-release for ${TAG}"
