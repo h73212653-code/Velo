@@ -112,6 +112,20 @@ Known flakes: the 1.0.0 binary carries fatal DCHECKs
 six aborts in `thread_restrictions.cc` on the power-monitor D-Bus path, so the
 sandbox check retries four launches before declaring a failure.
 
+CI (`flatpak.yml`) runs the same script on `ubuntu-24.04` (flatpak 1.14, which
+is new enough for zypak's expose-pids strategy) with one addition: a GitHub
+runner has no session bus and no portal, and `cobalt` refuses to exec the
+browser before the `version` and `supports` properties of
+`org.freedesktop.portal.Flatpak` answer on one — that name belongs to
+`flatpak-portal`, which flatpak registers as an on-demand D-Bus service, and on
+an empty private bus nothing ever requests it. `packaging/flatpak/ci-session.sh`
+fabricates the missing desktop session (xvfb for the display,
+`dbus-run-session` for a private session bus, `flatpak-portal` and
+`xdg-desktop-portal` started by hand — the binaries are not on Ubuntu's PATH,
+so they are found by path) and then gates on the same two portal properties
+cobalt reads, so a broken sandbox capability fails with a number instead of a
+hang.
+
 Flathub submission is the remaining step: a `flathub` pull request with this
 directory. The runtime pin (25.08, not the 26.08 the upstream Chromium manifest
 already moved to) must match a runtime Flathub actually publishes, and the

@@ -31,6 +31,8 @@ jobs:
   flatpak:
     name: Flatpak on a local remote
     runs-on: ubuntu-24.04
+    # A hung sandbox should cost one workflow run, not the six-hour default.
+    timeout-minutes: 40
 
     env:
       APP_ID: io.github.h73212653_code.Velo
@@ -66,9 +68,12 @@ jobs:
             org.freedesktop.Sdk//25.08 \
             org.chromium.Chromium.BaseApp//25.08
 
-      # The probe runs the browser, so it runs inside the fabricated desktop
-      # session: ci-session.sh starts xdg-desktop-portal on a private session
-      # bus and waits for the Flatpak portal to register before running anything.
+      # The probe runs the browser, so it runs inside a fabricated desktop
+      # session. ci-session.sh starts flatpak-portal (the service that actually
+      # owns org.freedesktop.portal.Flatpak, which cobalt checks before execing
+      # the browser) plus xdg-desktop-portal on a private session bus, and gates
+      # on the portal's version and supports properties - the same two values
+      # cobalt reads - before letting build.sh run.
       - name: Build, export, install and probe
         env:
           XDG_CURRENT_DESKTOP: GNOME
