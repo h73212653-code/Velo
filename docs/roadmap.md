@@ -48,6 +48,9 @@ and the job is green without manual retries.
   installs the `.deb` on Debian 12 and the `.rpm` on Fedora 43, runs `dpkg -V` /
   `rpm -V`, validates the desktop entry, checks the sandbox helper, runs the
   ad-block probe against the installed binary, and removes the package.
+- The workflow is green for 1.0.0: Debian 12 and Fedora 43 downloaded the
+  published assets, installed them, ran `dpkg -V`/`rpm -V`, the desktop check,
+  the sandbox-helper check and the ad-block probe, then removed them.
 - Sign the artifacts and document verification
   ([#2](https://github.com/h73212653-code/Velo/issues/2)).
 - Generate `CHANGELOG.md` from the release notes
