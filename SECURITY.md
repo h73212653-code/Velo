@@ -24,19 +24,40 @@ privado es el canal correcto.
 
 ## Verificación de descargas
 
-Cada release incluye un `.sha256` por asset. Los nombres son estables:
+Cada release incluye un `.sha256` por asset, y `checksums.txt` está firmado **sin
+clave con Sigstore**. La firma la produce el workflow `sign-release` con su
+identidad OIDC de GitHub; no hay ninguna clave privada en el repositorio. El
+asset `checksums.txt.bundle` contiene la firma, el certificado y la prueba del
+log de transparencia.
+
+Instala [cosign](https://github.com/sigstore/cosign/releases) y verifica antes de
+ejecutar:
 
 ```bash
-sha256sum -c velo_amd64.deb.sha256
-sha256sum -c velo_x86_64.rpm.sha256
-sha256sum -c Velo-x86_64.AppImage.sha256
+curl -fLO https://github.com/h73212653-code/Velo/releases/latest/download/checksums.txt
+curl -fLO https://github.com/h73212653-code/Velo/releases/latest/download/checksums.txt.bundle
+cosign verify-blob \
+  --bundle checksums.txt.bundle \
+  --certificate-identity-regexp '^https://github\.com/h73212653-code/Velo/\.github/workflows/sign-release\.yml@refs/(heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  checksums.txt
 ```
 
-Los paquetes **no están firmados** todavía: el checksum prueba integridad, no
-autoría. Una página de release comprometida podría sustituir el archivo y su
-checksum. La firma criptográfica está en
-[#2](https://github.com/h73212653-code/Velo/issues/2). Si eso te importa, compila
-desde el código fuente o usa una distribución que aporte su propia firma.
+Después comprueba el asset que hayas descargado contra los checksums firmados:
+
+```bash
+sha256sum -c checksums.txt --ignore-missing
+```
+
+1.0.0 se firmó desde `main` antes de que el workflow existiera en el tag. Las
+releases siguientes se firman desde su tag, así que el certificado indica
+`refs/tags/vX.Y.Z`. La expresión regular acepta ambas formas.
+
+La firma prueba que los checksums los firmó el workflow de release de este
+repositorio y que los assets coinciden con ellos. **No** prueba que el binario se
+compilara desde el código público: la procedencia de compilación es otra
+afirmación y todavía no se hace. Si comprometieran la página de una release, no
+podrían sustituir un asset sin invalidar esta firma.
 
 ## Actualizaciones
 

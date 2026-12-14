@@ -43,21 +43,26 @@ and the job is green without manual retries.
 
 **Goal:** test the files users download, not a stub.
 
-- [`verify-release.yml`](../.github/workflows/verify-release.yml) downloads the
-  published assets on `release: published` or by hand, verifies the checksums,
-  installs the `.deb` on Debian 12 and the `.rpm` on Fedora 43, runs `dpkg -V` /
-  `rpm -V`, validates the desktop entry, checks the sandbox helper, runs the
-  ad-block probe against the installed binary, and removes the package.
+- [`verify-release.yml`](../.github/workflows/verify-release.yml) is dispatched by
+  `sign-release` after the bundle is uploaded, or by hand. It downloads the
+  published assets, verifies the Sigstore signature and the checksums, installs
+  the `.deb` on Debian 12 and the `.rpm` on Fedora 43, runs `dpkg -V` / `rpm -V`,
+  validates the desktop entry, checks the sandbox helper, runs the ad-block probe
+  against the installed binary, and removes the package.
 - The workflow is green for 1.0.0: Debian 12 and Fedora 43 downloaded the
-  published assets, installed them, ran `dpkg -V`/`rpm -V`, the desktop check,
-  the sandbox-helper check and the ad-block probe, then removed them.
-- Sign the artifacts and document verification
-  ([#2](https://github.com/h73212653-code/Velo/issues/2)).
+  published assets, verified the Sigstore signature over `checksums.txt`,
+  installed them, ran `dpkg -V`/`rpm -V`, the desktop check, the sandbox-helper
+  check and the ad-block probe, and removed them.
+- The checksums are signed keyless with Sigstore by [`sign-release.yml`](../.github/workflows/sign-release.yml).
+  The bundle is published as `checksums.txt.bundle` and the verification command
+  is in [security.md](security.md#downloads). This closes
+  [#2](https://github.com/h73212653-code/Velo/issues/2).
 - Generate `CHANGELOG.md` from the release notes
   ([#8](https://github.com/h73212653-code/Velo/issues/8)).
 
-**Done when:** a release published from the tag turns `verify-release` green
-without a local run, and the signatures verify with a documented command.
+**Done when:** a published release is signed and the dispatched
+`verify-release` run is green without a local run, and the signatures verify with
+a documented command.
 
 ## 4. Distribution
 

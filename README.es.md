@@ -13,6 +13,7 @@ Un navegador mínimo y centrado en la privacidad para Linux.
 [![release](https://img.shields.io/github/v/release/h73212653-code/Velo?style=flat-square&color=06B6D4&label=release)](https://github.com/h73212653-code/Velo/releases)
 [![paquetes](https://img.shields.io/github/actions/workflow/status/h73212653-code/Velo/packages.yml?style=flat-square&label=deb%20%26%20rpm)](https://github.com/h73212653-code/Velo/actions/workflows/packages.yml)
 [![assets verificados](https://img.shields.io/github/actions/workflow/status/h73212653-code/Velo/verify-release.yml?style=flat-square&label=assets%20verificados)](https://github.com/h73212653-code/Velo/actions/workflows/verify-release.yml)
+[![checksums firmados](https://img.shields.io/badge/checksums-Sigstore--signed-06B6D4?style=flat-square)](docs/security.md#downloads)
 ![linux](https://img.shields.io/badge/Linux-x86__64-0F172A?style=flat-square)
 ![chromium](https://img.shields.io/badge/Chromium-160-3B82F6?style=flat-square)
 ![licencia](https://img.shields.io/badge/license-MPL--2.0-06B6D4?style=flat-square)
@@ -77,6 +78,11 @@ Linux x86_64. Los tres formatos son el mismo navegador compilado desde el mismo
 árbol; elige el que tu sistema instale de forma nativa. Los nombres de los assets
 son estables, así que estos enlaces siguen funcionando entre releases.
 
+Cada release incluye `checksums.txt` y un bundle de Sigstore. Los `.sha256`
+comprueban la integridad; la firma ata los checksums al workflow de release de
+este repositorio. El comando de verificación está en
+[security.md](docs/security.md#downloads).
+
 | Formato | Ideal para | Descarga |
 | :--- | :--- | ---: |
 | [`Velo-x86_64.AppImage`](https://github.com/h73212653-code/Velo/releases/latest/download/Velo-x86_64.AppImage) | Cualquier distribución, sin root, sin instalar | 267 MB |
@@ -123,10 +129,11 @@ sudo dnf install ./velo_x86_64.rpm
 ```
 
 Los paquetes instalan en `/opt/velo`, añaden `/usr/bin/velo` y registran la
-entrada de escritorio. Todavía **no están firmados**: el checksum prueba
-integridad, no autoría. No hay autoactualizador ni repositorio de distribución,
-así que una release nueva se instala a mano. La guía completa —verificación,
-desinstalación, FUSE, las librerías `t64` de Ubuntu, openSUSE— está en
+entrada de escritorio. Los contenedores no están firmados individualmente;
+`checksums.txt` sí, así que integridad y origen se comprueban juntos. No hay
+autoactualizador ni repositorio de distribución, así que una release nueva se
+instala a mano. La guía completa —verificación, desinstalación, FUSE, las
+librerías `t64` de Ubuntu, openSUSE— está en
 [docs/installation.md](docs/installation.md).
 
 ## Estado actual
@@ -143,7 +150,9 @@ desinstalación, FUSE, las librerías `t64` de Ubuntu, openSUSE— está en
   [workflow](https://github.com/h73212653-code/Velo/actions/workflows/verify-release.yml).
 - **Sin autoactualización.** Solo se soporta la última release; ver
   [maintenance.md](docs/maintenance.md).
-- **Artefactos sin firma.** Solo checksums; ver [security.md](docs/security.md).
+- **Checksums firmados.** `checksums.txt` está firmado sin clave con Sigstore, y
+  `verify-release` se niega a instalar sin un bundle válido. Ver
+  [security.md](docs/security.md#downloads).
 
 ### Números verificados
 
@@ -219,14 +228,14 @@ La documentación técnica está en inglés.
 
 | Versión | Objetivo |
 | :--- | :--- |
-| **1.1** | Firma, AUR, Flatpak, distribución |
+| **1.1** | AUR, Flatpak, distribución |
 | **1.2** | Benchmarks medidos, con método y muestras crudas |
 | **1.3** | Documentación, contribuciones, plantillas de issue y PR |
 | **Futuro** | Windows, si el proceso de Linux sigue siendo sostenible |
 
-La verificación de releases ya está en verde para 1.0.0; lo que queda de 1.1 es
-la firma y la distribución. El plan detallado, con un "Hecho cuando" para cada
-punto, está en [docs/roadmap.md](docs/roadmap.md).
+La verificación de releases ya está en verde para 1.0.0 y los checksums están
+firmados; lo que queda de 1.1 es la distribución. El plan detallado, con un
+"Hecho cuando" para cada punto, está en [docs/roadmap.md](docs/roadmap.md).
 
 ## Contribuir
 

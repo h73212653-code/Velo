@@ -13,6 +13,7 @@ A minimal, privacy-focused browser for Linux.
 [![release](https://img.shields.io/github/v/release/h73212653-code/Velo?style=flat-square&color=06B6D4&label=release)](https://github.com/h73212653-code/Velo/releases)
 [![packages](https://img.shields.io/github/actions/workflow/status/h73212653-code/Velo/packages.yml?style=flat-square&label=deb%20%26%20rpm)](https://github.com/h73212653-code/Velo/actions/workflows/packages.yml)
 [![published assets](https://img.shields.io/github/actions/workflow/status/h73212653-code/Velo/verify-release.yml?style=flat-square&label=published%20assets)](https://github.com/h73212653-code/Velo/actions/workflows/verify-release.yml)
+[![checksums signed](https://img.shields.io/badge/checksums-Sigstore--signed-06B6D4?style=flat-square)](docs/security.md#downloads)
 ![linux](https://img.shields.io/badge/Linux-x86__64-0F172A?style=flat-square)
 ![chromium](https://img.shields.io/badge/Chromium-160-3B82F6?style=flat-square)
 ![license](https://img.shields.io/badge/license-MPL--2.0-06B6D4?style=flat-square)
@@ -75,6 +76,11 @@ Linux x86_64. All three formats are the same browser built from the same tree;
 pick the one your system installs natively. Asset names are stable, so these
 links keep working across releases.
 
+Every release includes `checksums.txt` and a Sigstore bundle. The `.sha256`
+files check integrity; the signature ties the checksums to the release workflow
+in this repository. The verification command is in
+[security.md](docs/security.md#downloads).
+
 | Format | Best for | Download |
 | :--- | :--- | ---: |
 | [`Velo-x86_64.AppImage`](https://github.com/h73212653-code/Velo/releases/latest/download/Velo-x86_64.AppImage) | Any distribution, no root, no install | 267 MB |
@@ -121,11 +127,11 @@ sudo dnf install ./velo_x86_64.rpm
 ```
 
 The packages install under `/opt/velo`, add `/usr/bin/velo` and register the
-desktop entry. They are **not signed** yet: the checksum proves integrity, not
-authorship. There is no auto-updater and no distribution repository, so a new
-release is installed by hand. The full guide — verification, removal, FUSE,
-Ubuntu's `t64` libraries, openSUSE — is in
-[docs/installation.md](docs/installation.md).
+desktop entry. The containers themselves are not individually signed;
+`checksums.txt` is, so integrity and origin are checked together. There is no
+auto-updater and no distribution repository, so a new release is installed by
+hand. The full guide — verification, removal, FUSE, Ubuntu's `t64` libraries,
+openSUSE — is in [docs/installation.md](docs/installation.md).
 
 ## Current status
 
@@ -141,7 +147,9 @@ Ubuntu's `t64` libraries, openSUSE — is in
   [workflow](https://github.com/h73212653-code/Velo/actions/workflows/verify-release.yml).
 - **No auto-update.** Only the latest release is supported; see
   [maintenance.md](docs/maintenance.md).
-- **Unsigned artifacts.** Checksums only; see [security.md](docs/security.md).
+- **Signed checksums.** `checksums.txt` is signed keyless with Sigstore, and
+  `verify-release` refuses to install without a valid bundle. See
+  [security.md](docs/security.md#downloads).
 
 ### Verified numbers
 
@@ -215,14 +223,14 @@ see the [roadmap](docs/roadmap.md).
 
 | Version | Goal |
 | :--- | :--- |
-| **1.1** | Signing, AUR, Flatpak, distribution |
+| **1.1** | AUR, Flatpak, distribution |
 | **1.2** | Measured benchmarks, with method and raw samples |
 | **1.3** | Documentation, contributions, issue and PR templates |
 | **Future** | Windows, if the Linux process stays sustainable |
 
-Release verification is already green for 1.0.0; what remains in 1.1 is signing
-and distribution. The detailed plan, with a "Done when" for each item, is in
-[docs/roadmap.md](docs/roadmap.md).
+Release verification is already green for 1.0.0 and the checksums are signed;
+what remains in 1.1 is distribution. The detailed plan, with a "Done when" for
+each item, is in [docs/roadmap.md](docs/roadmap.md).
 
 ## Contributing
 

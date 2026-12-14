@@ -22,7 +22,8 @@ is what is **not** claimed yet.
 | Payload parity | `python3 scripts/compare-payloads.py dist/velo_amd64.deb dist/velo_x86_64.rpm` | The `.deb` and the `.rpm` carry the same 671 files and symlinks: paths, types, modes, owners, sizes and SHA-256. |
 | Sandbox helper | `stat -c '%a %U' /opt/velo/chrome-sandbox` | The setuid helper is `4755 root` in both packages; Chromium looks for this exact name next to the binary. |
 | Download | `sha256sum -c velo_amd64.deb.sha256` | The bytes served are the bytes that were built. |
-| Published assets | `gh workflow run verify-release.yml -f tag=v1.0.0` | Debian 12 and Fedora 43 download the **published** files, install them, verify them, run the ad-block probe and remove them. |
+| Signed checksums | `cosign verify-blob --bundle checksums.txt.bundle … checksums.txt` | The release checksums carry a Sigstore signature from the `sign-release` workflow, and every asset matches them. `verify-release` refuses to install without a valid bundle. |
+| Published assets | `gh workflow run verify-release.yml -f tag=v1.0.0` | Debian 12 and Fedora 43 download the **published** files, verify the signature, install them, verify them, run the ad-block probe and remove them. |
 | Packaging reproducibility | `cmp build-a/velo_amd64.deb build-b/velo_amd64.deb` | Two packaging runs of the same payload with the same `SOURCE_DATE_EPOCH` produce identical bytes. |
 
 The `.deb`/`.rpm` installation and removal is automated in
@@ -37,7 +38,6 @@ of strings someone wrote down.
 
 | Gate | Status |
 | :--- | :--- |
-| Cryptographic signatures | Not shipped. Checksums only. Tracked in [#2](https://github.com/h73212653-code/Velo/issues/2). |
 | Binary reproducibility of the whole browser | Not claimed. Packaging is reproducible; two full Chromium builds have not been shown to be. |
 | Signed repository metadata | No APT/DNF repository yet. AUR and Flatpak come first; see the [roadmap](roadmap.md). |
 | Automatic updates | None. The package manager or the user replaces the file. |

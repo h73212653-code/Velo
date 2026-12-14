@@ -9,9 +9,29 @@ and a `.rpm`. Download links stay stable across releases:
 | Debian / Ubuntu | [`velo_amd64.deb`](https://github.com/h73212653-code/Velo/releases/latest/download/velo_amd64.deb) |
 | Fedora / RHEL / openSUSE | [`velo_x86_64.rpm`](https://github.com/h73212653-code/Velo/releases/latest/download/velo_x86_64.rpm) |
 
-Every asset has a `.sha256` next to it. The packages are **not signed** yet; the
-checksum proves integrity, not authorship. See
-[security.md](security.md).
+Every asset has a `.sha256` next to it, and `checksums.txt` is signed keyless with
+Sigstore. The checksum proves integrity; the signature ties the checksums to the
+release workflow in this repository. See [security.md](security.md#downloads).
+
+## Verify before installing
+
+Install [cosign](https://github.com/sigstore/cosign/releases), then verify the
+signed checksums and the asset you downloaded:
+
+```bash
+curl -fLO https://github.com/h73212653-code/Velo/releases/latest/download/checksums.txt
+curl -fLO https://github.com/h73212653-code/Velo/releases/latest/download/checksums.txt.bundle
+cosign verify-blob \
+  --bundle checksums.txt.bundle \
+  --certificate-identity-regexp '^https://github\.com/h73212653-code/Velo/\.github/workflows/sign-release\.yml@refs/(heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  checksums.txt
+sha256sum -c checksums.txt --ignore-missing
+```
+
+The `--ignore-missing` flag checks only the assets you actually downloaded. If
+you prefer the per-asset `.sha256` file, it works too; the signed `checksums.txt`
+is the stronger check.
 
 ## AppImage
 
