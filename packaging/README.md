@@ -6,7 +6,8 @@ from a published tag and pin its checksum.
 
 ## AUR: `velo-browser-bin`
 
-Status: **prepared, built and verified locally; not submitted to the AUR yet.**
+Status: **built, installed, probed and removed in CI; not submitted to the AUR
+yet.**
 
 - The AUR name `velo-bin` is already taken by an unrelated MIT-licensed desktop
   email client, so the package is `velo-browser-bin` and declares
@@ -36,10 +37,15 @@ Checks run on the 1.0.0 build:
   inside the published AppImage and `.deb` (`e513913a…`), the bundled filter
   lists are present, `velo --version` prints `160.1.103.0`, and
   `desktop-file-validate` accepts the desktop entry.
-- Not yet verified: `makepkg` in a clean `devtools` chroot, installing the
-  package with `pacman -U`, and the ad-block probe against the installed copy.
-  Those are the remaining steps of issue
-  [#3](https://github.com/h73212653-code/Velo/issues/3).
+- [`aur.yml`](../.github/workflows/aur.yml) repeats the build as an
+  unprivileged user in a clean `archlinux:base-devel` container, compares the
+  packaged binary with the AppImage payload, installs it with `pacman -U`, runs
+  `desktop-file-validate` and `scripts/smoke-test.sh` against
+  `/usr/bin/velo-browser`, then removes it and checks that nothing is left.
+  Run [49335505733](https://github.com/h73212653-code/Velo/actions/runs/49335505733)
+  is green.
+- Not covered: `devtools`' `makechrootpkg` specifically, and a real install on a
+  non-container Arch desktop. The remaining step is the AUR submission itself.
 
 Publishing needs an AUR account with the SSH key registered in its profile:
 
