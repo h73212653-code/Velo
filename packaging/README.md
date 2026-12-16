@@ -131,7 +131,8 @@ inside the sandbox, sandbox audit, `flatpak update` from the same remote, and
 uninstall.
 
 Flathub submission is the remaining step: a `flathub` pull request with this
-directory. The runtime pin (25.08, not the 26.08 the upstream Chromium manifest
-already moved to) must match a runtime Flathub actually publishes, and the
-screenshot URL in the metainfo must be stable. Only after Flathub accepts should
-`docs/installation.md` and the README list Flatpak as an installation method.
+directory. The runtime pin is settled — Flathub publishes
+`org.chromium.Chromium.BaseApp` 25.08 (and 26.08), so the branch tested here is
+a branch Flathub actually ships. The screenshot URL in the metainfo must be
+stable. Only after Flathub accepts should `docs/installation.md` and the README
+list Flatpak as an installation method.
