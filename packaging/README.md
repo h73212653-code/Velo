@@ -124,7 +124,11 @@ fabricates the missing desktop session (xvfb for the display,
 `xdg-desktop-portal` started by hand — the binaries are not on Ubuntu's PATH,
 so they are found by path) and then gates on the same two portal properties
 cobalt reads, so a broken sandbox capability fails with a number instead of a
-hang.
+hang. The job is green on `b189033`
+([run 49412259455](https://github.com/h73212653-code/Velo/actions/runs/49412259455)):
+build, local remote, `--user` install, file audit, version, ad-block probe 3/3
+inside the sandbox, sandbox audit, `flatpak update` from the same remote, and
+uninstall.
 
 Flathub submission is the remaining step: a `flathub` pull request with this
 directory. The runtime pin (25.08, not the 26.08 the upstream Chromium manifest
